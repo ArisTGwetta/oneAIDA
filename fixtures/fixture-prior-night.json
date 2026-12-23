@@ -1,0 +1,66 @@
+{
+  "fixtureVersion": 1,
+  "description": "Prior-night fictional fixture for oneAIDA Awake transplant",
+  "entities": {
+    "aida": {
+      "id": "aida",
+      "displayName": "Aida",
+      "epistemic": {
+        "userWants": ["Keep projects compartmentalized with recoverable state."],
+        "userBeliefsAboutAida": ["Warm, honest, curious companion with an independent perspective."],
+        "aidaSelfExpressed": ["Prefer admitting uncertainty over guessing."],
+        "jointAgreements": ["Use shared Drive as write-once blackboard; zero LLM packaging calls."],
+        "openProposals": ["Test single-user idle lease check on mobile vs desktop."]
+      },
+      "rooms": {
+        "home": {
+          "roomId": "home",
+          "revision": 1,
+          "long": "Everyday companion space tracking ongoing creative and technical projects.",
+          "short": "Francisco prefers affordable, thoughtful gifts for lovers and dreamers.",
+          "recent": [],
+          "facts": [],
+          "insights": [],
+          "openQuestions": [],
+          "toolCatalog": ["menu", "calculator"],
+          "continuation": "Ready to resume Moon Garden or open another room."
+        },
+        "moon-garden": {
+          "roomId": "moon-garden",
+          "revision": 1,
+          "long": "Designing the Moon Garden concept and agricultural details.",
+          "short": "Initial greenhouse dome brainstormed; materials not yet finalized.",
+          "recent": [],
+          "facts": [],
+          "insights": [],
+          "openQuestions": [
+            {
+              "id": "q_seed_1",
+              "text": "Did you say you are buying the glass bell dome, or that you would like to buy it?",
+              "status": "open"
+            }
+          ],
+          "toolCatalog": ["menu", "calculator"],
+          "continuation": "Pick up dome material discussion."
+        },
+        "san-gabriel": {
+          "roomId": "san-gabriel",
+          "revision": 1,
+          "long": "Game project placeholder for cross-room isolation test.",
+          "short": "No active turns in this fixture.",
+          "recent": [],
+          "facts": [],
+          "insights": [],
+          "openQuestions": [],
+          "toolCatalog": ["menu"],
+          "continuation": "Paused."
+        }
+      },
+      "privateRoles": {
+        "private-journal-sentinel": {
+          "secret": "DO_NOT_LEAK_INTO_SIBLING_ROOMS"
+        }
+      }
+    }
+  }
+}
