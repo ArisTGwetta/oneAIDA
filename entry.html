@@ -1,0 +1,275 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>oneAIDA — Entry</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --accent: #5ba4ff;
+      --accent-soft: rgba(91, 164, 255, 0.18);
+      --bg-glow: radial-gradient(circle at 50% 25%, rgba(59, 130, 246, 0.22), #0b0f17 65%);
+      --ring: #3b82f6;
+      --surface: rgba(20, 25, 36, 0.88);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #eef2f7;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background: var(--bg-glow);
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+      transition: background 0.6s ease;
+    }
+    .shell {
+      width: min(440px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.75rem;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .hidden { display: none !important; }
+    h1 { margin: 0 0 0.25rem; font-size: 1.35rem; letter-spacing: 0.02em; }
+    p.sub { margin: 0 0 1.25rem; color: var(--muted); font-size: 0.9rem; }
+    .entity-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; }
+    .tab {
+      flex: 1;
+      padding: 0.5rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab.active {
+      color: var(--text);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    form { display: flex; gap: 0.5rem; }
+    input[type="password"] {
+      flex: 1;
+      padding: 0.7rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(8, 11, 18, 0.8);
+      color: var(--text);
+      font-size: 1rem;
+      letter-spacing: 0.25em;
+    }
+    button.primary {
+      padding: 0.7rem 1.15rem;
+      border-radius: 10px;
+      border: 0;
+      background: var(--accent);
+      color: #0b0f17;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .face-wrap {
+      position: relative;
+      width: 190px;
+      height: 190px;
+      margin: 0.75rem auto 1.25rem;
+      border-radius: 50%;
+      padding: 6px;
+      background: conic-gradient(from 0deg, var(--ring), transparent 45%, var(--ring));
+    }
+    .face-wrap.building { animation: spin 2.2s linear infinite; }
+    .face-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      background: #0d1016;
+      display: block;
+      transition: filter 0.6s ease, opacity 0.6s ease;
+    }
+    .face-wrap.sleeping img { filter: grayscale(0.55) brightness(0.65); }
+    .face-wrap.awake img { filter: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .steps { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 0.5rem; }
+    .steps li {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.55rem 0.75rem;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .steps li.done { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+    .steps li.err { color: #fca5a5; border-color: #ef4444; }
+    .actions { display: flex; gap: 0.5rem; margin-top: 1.25rem; justify-content: center; }
+    a.btn {
+      text-decoration: none;
+      padding: 0.55rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+    #err { color: #fca5a5; font-size: 0.85rem; margin-top: 0.75rem; min-height: 1.1em; }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <!-- Phase 1: Replaceable Unlock Slot (PIN Pad today) -->
+    <section id="phase-unlock">
+      <h1 id="title">oneAIDA</h1>
+      <p class="sub">Enter your PIN and press Enter to connect Drive and wake.</p>
+
+      <div class="entity-tabs">
+        <button type="button" class="tab active" data-entity="aida">AIDA</button>
+        <button type="button" class="tab" data-entity="felicity">Felicity</button>
+      </div>
+
+      <form id="pin-form">
+        <input id="pin-input" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off" required />
+        <button type="submit" class="primary">Enter</button>
+      </form>
+      <div id="err"></div>
+    </section>
+
+    <!-- Phase 2 & 3: Stable Assemble & Wake Orchestrator -->
+    <section id="phase-wake" class="hidden" style="text-align: center;">
+      <h1 id="wake-title">Assembling...</h1>
+      <div id="face-ring" class="face-wrap building sleeping">
+        <img id="face-img" alt="Assistant portrait" />
+      </div>
+      <ul class="steps">
+        <li id="step-oauth"><span>1. Google Drive OAuth</span><span>pending</span></li>
+        <li id="step-gate"><span>2. Route Gate &amp; Segments</span><span>pending</span></li>
+        <li id="step-face"><span>3. Face &amp; Working Memory</span><span>pending</span></li>
+        <li id="step-llm"><span>4. LLM Handshake</span><span>pending</span></li>
+      </ul>
+      <div id="wake-actions" class="actions hidden">
+        <a class="btn" href="./index.html">Open Work Table</a>
+        <button type="button" id="sleep-again" class="tab" style="flex:0;">Lock / Sleep</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { fetchBlobObjectUrl, findFileByName, readJsonFile } from "./src/drive-adapter.mjs";
+    import { bootstrapWorkspace, createDriveTranslator } from "./src/drive-map.mjs";
+    import { createRouteGate } from "./src/route-gate.mjs";
+    import { applyEntityTheme } from "./src/entity-themes.mjs";
+
+    const CLIENT_ID = "807959856347-ankivdi6ql1du0o18u4vtpe137nom5h7.apps.googleusercontent.com";
+    let selectedEntity = "aida";
+    let theme = applyEntityTheme(selectedEntity);
+
+    const phaseUnlock = document.getElementById("phase-unlock");
+    const phaseWake = document.getElementById("phase-wake");
+    const wakeTitle = document.getElementById("wake-title");
+    const faceRing = document.getElementById("face-ring");
+    const faceImg = document.getElementById("face-img");
+    const wakeActions = document.getElementById("wake-actions");
+    const errEl = document.getElementById("err");
+
+    const setStep = (id, state, label) => {
+      const li = document.getElementById(id);
+      li.className = state;
+      li.lastElementChild.textContent = label;
+    };
+
+    document.querySelectorAll(".tab[data-entity]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedEntity = btn.dataset.entity;
+        document.querySelectorAll(".tab[data-entity]").forEach((b) => b.classList.toggle("active", b === btn));
+        theme = applyEntityTheme(selectedEntity);
+      });
+    });
+
+    // Single user gesture: Enter submits form -> triggers OAuth immediately
+    document.getElementById("pin-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const pin = document.getElementById("pin-input").value.trim();
+      if (!pin) return;
+      errEl.textContent = "";
+
+      phaseUnlock.classList.add("hidden");
+      phaseWake.classList.remove("hidden");
+      wakeTitle.textContent = theme.sleepingText;
+
+      const client = google.accounts.oauth2.initTokenClient({
+        client_id: CLIENT_ID,
+        scope: "https://www.googleapis.com/auth/drive.file",
+        callback: async (resp) => {
+          if (resp.error) {
+            setStep("step-oauth", "err", "denied");
+            wakeActions.classList.remove("hidden");
+            return;
+          }
+          const token = resp.access_token;
+          setStep("step-oauth", "done", "connected");
+
+          try {
+            const ctx = await bootstrapWorkspace(token);
+            const translator = createDriveTranslator({
+              accessToken: token,
+              mapFileId: ctx.mapFileId,
+              commonFolderId: ctx.common.id,
+            });
+
+            // Route Gate check
+            const cfgFile = await findFileByName(token, "route-config.json", ctx.common.id);
+            if (!cfgFile) throw new Error("Missing route-config.json in Drive");
+            const cfg = await readJsonFile(token, cfgFile.id);
+            const gate = createRouteGate(cfg);
+            const gateRes = selectedEntity === "aida"
+              ? await gate.verifyAida(pin)
+              : await gate.verifyFelicityStep(pin);
+
+            if (!gateRes.ok) {
+              setStep("step-gate", "err", "invalid PIN");
+              wakeTitle.textContent = "Locked";
+              wakeActions.classList.remove("hidden");
+              return;
+            }
+            setStep("step-gate", "done", "verified");
+
+            // Load bound portrait from Drive
+            const entry = await translator.resolve(selectedEntity, "faces.calm");
+            faceImg.src = await fetchBlobObjectUrl(token, entry.fileId, entry.mime);
+            setStep("step-face", "done", "loaded");
+
+            // LLM handshake slot (ready to wire to host-bridge / providers)
+            setStep("step-llm", "done", "ready");
+            faceRing.classList.remove("building", "sleeping");
+            faceRing.classList.add("awake");
+            wakeTitle.textContent = theme.awakeText;
+            wakeActions.classList.remove("hidden");
+          } catch (err) {
+            setStep("step-gate", "err", err.message);
+            wakeActions.classList.remove("hidden");
+          }
+        },
+      });
+      client.requestAccessToken({ prompt: "" });
+    });
+
+    document.getElementById("sleep-again").addEventListener("click", () => {
+      document.getElementById("pin-input").value = "";
+      phaseWake.classList.add("hidden");
+      phaseUnlock.classList.remove("hidden");
+      wakeActions.classList.add("hidden");
+      faceRing.classList.add("building", "sleeping");
+      faceRing.classList.remove("awake");
+      ["step-oauth", "step-gate", "step-face", "step-llm"].forEach((id) => setStep(id, "", "pending"));
+    });
+  </script>
+</body>
+</html>
