@@ -121,7 +121,7 @@
       const entry = { fileId: uploaded.id, name: uploaded.name, mime: uploaded.mimeType || "image/png" };
       await translator.bind(getEntity(), "faces.calm", entry);
       faceImg.src = await fetchBlobObjectUrl(token, entry.fileId, entry.mime);
-      log("Uploaded & bound aida.faces.calm", entry);
+      log("Uploaded & bound ${entity}.faces.calm", entry);
     });
 
     document.getElementById("load-face").addEventListener("click", async () => {
