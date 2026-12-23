@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>oneAIDA — OAuth Smoke Check</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body style="font-family: system-ui; padding: 2rem;">
+  <h2>oneAIDA OAuth Smoke Check</h2>
+  <button id="auth-btn">Test Google Drive OAuth</button>
+  <pre id="out" style="margin-top: 1rem; padding: 1rem; background: #f4f4f4;">Ready.</pre>
+
+  <script>
+    const CLIENT_ID = "YOUR_CLIENT_ID.apps.googleusercontent.com";
+    const out = document.getElementById("out");
+
+    document.getElementById("auth-btn").addEventListener("click", () => {
+      out.textContent = "Requesting token...";
+      const tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: CLIENT_ID,
+        scope: "https://www.googleapis.com/auth/drive.file",
+        callback: async (tokenResponse) => {
+          if (tokenResponse.error) {
+            out.textContent = "FAIL (auth): " + JSON.stringify(tokenResponse, null, 2);
+            return;
+          }
+          try {
+            const res = await fetch(
+              "https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)",
+              { headers: { Authorization: `Bearer ${tokenResponse.access_token}` } }
+            );
+            const data = await res.json();
+            out.textContent = (res.ok ? "PASS\n" : "FAIL (API)\n") + JSON.stringify(data, null, 2);
+          } catch (err) {
+            out.textContent = "FAIL (network): " + err.message;
+          }
+        },
+      });
+      tokenClient.requestAccessToken({ prompt: "consent" });
+    });
+  </script>
+</body>
+</html>
