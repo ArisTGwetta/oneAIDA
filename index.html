@@ -1,8 +1,8 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>oneAIDA — Work Table</title>
+  <title>oneAIDA � Work Table</title>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     body { font-family: system-ui, sans-serif; margin: 1.5rem; background: #111318; color: #e8ecf1; }
@@ -22,7 +22,7 @@
 
   <div class="grid">
     <div class="card">
-      <div><strong>Entity:</strong> AIDA (<code>aida/Faces</code>)</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem"><label for="entity-select"><strong>Entity:</strong></label><select id="entity-select"><option value="aida">AIDA (aida/Faces)</option><option value="felicity">Felicity (DevTest vault)</option></select></div>
       <div style="margin-top: 0.75rem;">
         <img id="face" alt="AIDA face preview" />
       </div>
@@ -58,7 +58,7 @@
     import { uploadBinaryFile, fetchBlobObjectUrl, findFileByName, readJsonFile, writeJsonFile } from "./src/drive-adapter.mjs";
     import { bootstrapWorkspace, createDriveTranslator } from "./src/drive-map.mjs";
 
-    const CLIENT_ID = "807959856347-ankivdi6ql1du0o18u4vtpe137nom5h7.apps.googleusercontent.com";
+    const getEntity = () => document.getElementById("entity-select")?.value || "aida"; document.addEventListener("change", e => { if (e.target.id === "face-file" && e.target.files?.[0]) document.getElementById("face").src = URL.createObjectURL(e.target.files[0]); }); const CLIENT_ID = "807959856347-ankivdi6ql1du0o18u4vtpe137nom5h7.apps.googleusercontent.com";
     const statusEl = document.getElementById("status");
     const outEl = document.getElementById("out");
     const faceImg = document.getElementById("face");
@@ -114,18 +114,18 @@
       if (!file) return log("Pick an image file first.");
       const uploaded = await uploadBinaryFile(token, {
         name: file.name,
-        parentId: ctx.aidaFacesFolderId,
+        parentId: getEntity() === "aida" ? ctx.aidaFacesFolderId : ctx.devVaultFolderId,
         file,
         mimeType: file.type || "image/png",
       });
       const entry = { fileId: uploaded.id, name: uploaded.name, mime: uploaded.mimeType || "image/png" };
-      await translator.bind("aida", "faces.calm", entry);
+      await translator.bind(getEntity(), "faces.calm", entry);
       faceImg.src = await fetchBlobObjectUrl(token, entry.fileId, entry.mime);
       log("Uploaded & bound aida.faces.calm", entry);
     });
 
     document.getElementById("load-face").addEventListener("click", async () => {
-      const entry = await translator.resolve("aida", "faces.calm");
+      const entry = await translator.resolve(getEntity(), "faces.calm");
       faceImg.src = await fetchBlobObjectUrl(token, entry.fileId, entry.mime);
       log("Loaded bound face", entry);
     });
