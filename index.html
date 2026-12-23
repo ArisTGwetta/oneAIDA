@@ -1,42 +1,157 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>oneAIDA — OAuth Smoke Check</title>
+  <title>oneAIDA — Work Table</title>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 1.5rem; background: #111318; color: #e8ecf1; }
+    .grid { display: grid; grid-template-columns: 260px 1fr; gap: 1.25rem; align-items: start; }
+    .card { background: #1a1f29; border: 1px solid #2b3344; border-radius: 10px; padding: 1rem; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-top: 0.75rem; }
+    button { background: #3b82f6; color: #fff; border: 0; border-radius: 6px; padding: 0.5rem 0.85rem; cursor: pointer; font-weight: 600; }
+    button.secondary { background: #2b3344; }
+    img#face { width: 220px; height: 220px; object-fit: cover; border-radius: 10px; background: #0d1016; border: 1px solid #2b3344; display: block; }
+    pre { background: #0d1016; padding: 0.85rem; border-radius: 8px; overflow: auto; max-height: 360px; font-size: 0.85rem; }
+    textarea { width: 100%; min-height: 110px; background: #0d1016; color: #e8ecf1; border: 1px solid #2b3344; border-radius: 8px; padding: 0.65rem; font-family: ui-monospace, monospace; }
+    .pill { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; background: #243044; font-size: 0.8rem; }
+  </style>
 </head>
-<body style="font-family: system-ui; padding: 2rem;">
-  <h2>oneAIDA OAuth Smoke Check</h2>
-  <button id="auth-btn">Test Google Drive OAuth</button>
-  <pre id="out" style="margin-top: 1rem; padding: 1rem; background: #f4f4f4;">Ready.</pre>
+<body>
+  <h2>oneAIDA Work Table <span id="status" class="pill">disconnected</span></h2>
 
-  <script>
+  <div class="grid">
+    <div class="card">
+      <div><strong>Entity:</strong> AIDA (<code>aida/Faces</code>)</div>
+      <div style="margin-top: 0.75rem;">
+        <img id="face" alt="AIDA face preview" />
+      </div>
+      <div class="row">
+        <input id="face-file" type="file" accept="image/*" />
+        <button id="upload-face" disabled>Upload & Bind Face</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-top: 0;">
+        <button id="auth-btn">1. Connect Drive & Bootstrap</button>
+        <button id="load-face" class="secondary" disabled>Load Bound Face</button>
+        <button id="save-mem" class="secondary" disabled>Save Working Memory</button>
+        <button id="load-mem" class="secondary" disabled>Load Working Memory</button>
+      </div>
+
+      <div style="margin-top: 1rem;">
+        <label for="mem-box"><strong>Matryoshka Working Memory (<code>aida/Rooms/working-memory.json</code>)</strong></label>
+        <textarea id="mem-box">{
+  "activeRoom": "home",
+  "emotion": "calm",
+  "openQuestions": [],
+  "notes": "First live Drive round-trip."
+}</textarea>
+      </div>
+
+      <pre id="out" style="margin-top: 0.85rem;">Ready. Replace CLIENT_ID below or wire config.</pre>
+    </div>
+  </div>
+
+  <script type="module">
+    import { uploadBinaryFile, fetchBlobObjectUrl, findFileByName, readJsonFile, writeJsonFile } from "./src/drive-adapter.mjs";
+    import { bootstrapWorkspace, createDriveTranslator } from "./src/drive-map.mjs";
+
     const CLIENT_ID = "807959856347-ankivdi6ql1du0o18u4vtpe137nom5h7.apps.googleusercontent.com";
-    const out = document.getElementById("out");
+    const statusEl = document.getElementById("status");
+    const outEl = document.getElementById("out");
+    const faceImg = document.getElementById("face");
+    const memBox = document.getElementById("mem-box");
+
+    let token = null;
+    let ctx = null;
+    let translator = null;
+
+    const log = (label, data) => {
+      outEl.textContent = `${label}\n` + (typeof data === "string" ? data : JSON.stringify(data, null, 2));
+    };
+
+    const setReady = (ready) => {
+      for (const id of ["upload-face", "load-face", "save-mem", "load-mem"]) {
+        document.getElementById(id).disabled = !ready;
+      }
+    };
 
     document.getElementById("auth-btn").addEventListener("click", () => {
-      out.textContent = "Requesting token...";
-      const tokenClient = google.accounts.oauth2.initTokenClient({
+      const client = google.accounts.oauth2.initTokenClient({
         client_id: CLIENT_ID,
         scope: "https://www.googleapis.com/auth/drive.file",
-        callback: async (tokenResponse) => {
-          if (tokenResponse.error) {
-            out.textContent = "FAIL (auth): " + JSON.stringify(tokenResponse, null, 2);
-            return;
-          }
+        callback: async (resp) => {
+          if (resp.error) return log("OAuth FAIL", resp);
+          token = resp.access_token;
+          statusEl.textContent = "bootstrapping...";
           try {
-            const res = await fetch(
-              "https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)",
-              { headers: { Authorization: `Bearer ${tokenResponse.access_token}` } }
-            );
-            const data = await res.json();
-            out.textContent = (res.ok ? "PASS\n" : "FAIL (API)\n") + JSON.stringify(data, null, 2);
+            ctx = await bootstrapWorkspace(token);
+            translator = createDriveTranslator({
+              accessToken: token,
+              mapFileId: ctx.mapFileId,
+              commonFolderId: ctx.common.id,
+            });
+            statusEl.textContent = "connected";
+            setReady(true);
+            log("Bootstrapped oneAIDA Drive layout", {
+              mapFileId: ctx.mapFileId,
+              aidaFacesFolderId: ctx.aidaFacesFolderId,
+              devVaultFolderId: ctx.devVaultFolderId,
+            });
           } catch (err) {
-            out.textContent = "FAIL (network): " + err.message;
+            statusEl.textContent = "error";
+            log("Bootstrap FAIL", err.message);
           }
         },
       });
-      tokenClient.requestAccessToken({ prompt: "consent" });
+      client.requestAccessToken({ prompt: "" });
+    });
+
+    document.getElementById("upload-face").addEventListener("click", async () => {
+      const file = document.getElementById("face-file").files?.[0];
+      if (!file) return log("Pick an image file first.");
+      const uploaded = await uploadBinaryFile(token, {
+        name: file.name,
+        parentId: ctx.aidaFacesFolderId,
+        file,
+        mimeType: file.type || "image/png",
+      });
+      const entry = { fileId: uploaded.id, name: uploaded.name, mime: uploaded.mimeType || "image/png" };
+      await translator.bind("aida", "faces.calm", entry);
+      faceImg.src = await fetchBlobObjectUrl(token, entry.fileId, entry.mime);
+      log("Uploaded & bound aida.faces.calm", entry);
+    });
+
+    document.getElementById("load-face").addEventListener("click", async () => {
+      const entry = await translator.resolve("aida", "faces.calm");
+      faceImg.src = await fetchBlobObjectUrl(token, entry.fileId, entry.mime);
+      log("Loaded bound face", entry);
+    });
+
+    document.getElementById("save-mem").addEventListener("click", async () => {
+      const map = await translator.getMap();
+      const roomsId = map.entities.aida.roomsFolderId;
+      const existing = await findFileByName(token, "working-memory.json", roomsId);
+      const payload = JSON.parse(memBox.value);
+      const saved = await writeJsonFile(token, {
+        name: "working-memory.json",
+        parentId: roomsId,
+        data: payload,
+        existingFileId: existing?.id ?? null,
+      });
+      log("Saved working-memory.json", saved);
+    });
+
+    document.getElementById("load-mem").addEventListener("click", async () => {
+      const map = await translator.getMap();
+      const roomsId = map.entities.aida.roomsFolderId;
+      const existing = await findFileByName(token, "working-memory.json", roomsId);
+      if (!existing) return log("No working-memory.json yet.");
+      const data = await readJsonFile(token, existing.id);
+      memBox.value = JSON.stringify(data, null, 2);
+      log("Loaded working-memory.json", data);
     });
   </script>
 </body>
