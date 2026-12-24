@@ -173,12 +173,12 @@
 
       <div class="entity-tabs">
         <button type="button" class="tab active" data-entity="aida">AIDA</button>
-        <button type="button" class="tab" data-entity="felicity">Felicity</button>
+        <button type="button" class="tab" data-entity="felicity">DevTest</button>
       </div>
 
       <form id="pin-form">
         <input id="pin-input" type="password" inputmode="numeric" placeholder="PIN" autocomplete="one-time-code" data-lpignore="true" required />
-        <button type="submit" class="primary">Enter</button>
+
       </form>
       <div class="keypad" id="keypad" aria-label="PIN keypad">
         <button type="button" class="key" data-k="1">1</button>
@@ -280,6 +280,15 @@
     // Single user gesture: Enter submits form -> triggers OAuth immediately
     document.getElementById("pin-form").addEventListener("submit", (e) => {
       e.preventDefault();
+      if (selectedEntity === "felicity") {
+        const first = document.getElementById("pin-input").value.trim();
+        if (!first) return;
+        stagedStep1 = first;
+        document.getElementById("phase-pin")?.classList.add("hidden");
+        document.getElementById("phase-dev")?.classList.remove("hidden");
+        document.getElementById("slot-2")?.focus();
+        return;
+      }
       const pin = document.getElementById("pin-input").value.trim();
       if (!pin) return;
       errEl.textContent = "";
@@ -367,6 +376,26 @@
       const clean = [s1, s2, s3, s4].join("").replace(/0/g, "");
       return [clean.slice(0, 4), clean.slice(4, 8), clean.slice(8, 12)];
     }
+
+    document.getElementById("dev-form")?.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const s2 = document.getElementById("slot-2")?.value || "";
+      const s3 = document.getElementById("slot-3")?.value || "";
+      const s4 = document.getElementById("slot-4")?.value || "";
+      const [seg1, seg2, seg3] = parseDevStream(stagedStep1, s2, s3, s4);
+      const devErr = document.getElementById("dev-err");
+      if (!seg1 || !seg2 || !seg3) {
+        if (devErr) devErr.textContent = "Need 12 non-zero digits across the sequence.";
+        return;
+      }
+      if (devErr) devErr.textContent = "";
+      window.__stagedDevSegments = [seg1, seg2, seg3];
+      document.getElementById("phase-dev")?.classList.add("hidden");
+      document.getElementById("phase-pin")?.classList.remove("hidden");
+      document.getElementById("pin-input").value = seg1;
+      document.getElementById("phase-dev")?.classList.add("hidden");
+      document.getElementById("phase-wake")?.classList.remove("hidden");
+    });
 
     document.getElementById("return-to-pin")?.addEventListener("click", () => {
       stagedStep1 = "";
