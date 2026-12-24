@@ -379,6 +379,31 @@
       return repo.faces[cue] || repo.baseFallback;
     }
 
+        const CUE_FALLBACK_ORDER = {
+      calm: ["calm", "neutral", "happy"],
+      neutral: ["neutral", "calm", "happy"],
+      happy: ["happy", "calm", "neutral"],
+      curious: ["curious", "focused", "neutral", "calm"],
+      focused: ["focused", "curious", "neutral", "calm"],
+      excited: ["excited", "happy", "calm"],
+      sad: ["sad", "calm", "neutral"],
+      asleep: ["asleep", "goodbye", "calm"],
+      blink: ["blink", "asleep", "calm"],
+      hello: ["hello", "happy", "calm"],
+      goodbye: ["goodbye", "asleep", "calm"],
+      mischievous: ["mischievous", "happy", "calm"]
+    };
+
+    function resolveFaceForCue(cue) {
+      if (state.entity === "felicity") return window.__activeFaceUrl || null;
+      const map = window.__activeFaces || {};
+      const order = CUE_FALLBACK_ORDER[cue] || [cue, "calm", "neutral"];
+      for (const key of order) {
+        if (map[key]) return map[key];
+      }
+      return window.__activeFaceUrl || null;
+    }
+
     function setCue(cue) {
       state.cue = cue;
       const img = $("face-img");

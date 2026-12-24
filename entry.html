@@ -380,24 +380,55 @@
             }
             setStep("step-gate", "done", "verified");
 
-            // Load bound portrait + optional emotion variants from Drive (RAM-only)
-            const faceKeys = ["calm", "neutral", "happy", "curious", "focused", "asleep", "blink"];
+                        // Resolve AIDA portrait + expression variants from Drive manifest (RAM-only)
+            const faceAliases = {
+              calm: ["calm1", "calm2", "calm"],
+              neutral: ["neutral1", "neutral2", "neutral"],
+              happy: ["happy1", "happy2", "happy"],
+              curious: ["focused1", "surprised1", "curious"],
+              focused: ["focused1", "focused2", "focused"],
+              excited: ["excited1", "happy1", "excited"],
+              sad: ["sad1", "concerned1", "sad"],
+              asleep: ["standby", "goodbye", "asleep"],
+              blink: ["standby", "calm1", "blink"],
+              hello: ["hello", "calm1"],
+              goodbye: ["goodbye", "standby"],
+              mischievous: ["mischievous1", "happy2"]
+            };
             const resolvedFaces = {};
-            const calmEntry = await translator.resolve(selectedEntity, "faces.calm");
-            const calmUrl = await fetchBlobObjectUrl(token, calmEntry.fileId, calmEntry.mime);
+
+            async function resolveFaceAlias(entity, candidates) {
+              if (typeof translator?.resolve !== "function") return null;
+              for (const name of candidates) {
+                for (const key of [`faces.${name}`, name]) {
+                  try {
+                    const hit = await translator.resolve(entity, key);
+                    if (hit?.fileId) {
+                      return await fetchBlobObjectUrl(token, hit.fileId, hit.mime);
+                    }
+                  } catch {
+                    // Try next alias/key
+                  }
+                }
+              }
+              return null;
+            }
+
+            const calmUrl =
+              (await resolveFaceAlias(selectedEntity, faceAliases.calm)) ||
+              faceImg.src;
             faceImg.src = calmUrl;
             resolvedFaces.calm = calmUrl;
 
-            await Promise.all(faceKeys.filter((k) => k !== "calm").map(async (cueKey) => {
-              try {
-                const variant = await translator.resolve(selectedEntity, `faces.${cueKey}`);
-                if (variant?.fileId) {
-                  resolvedFaces[cueKey] = await fetchBlobObjectUrl(token, variant.fileId, variant.mime);
-                }
-              } catch {
-                // Optional variant not present in Drive manifest
-              }
-            }));
+            await Promise.all(
+              Object.entries(faceAliases)
+                .filter(([cue]) => cue !== "calm")
+                .map(async ([cue, candidates]) => {
+                  const url = await resolveFaceAlias(selectedEntity, candidates);
+                  if (url) resolvedFaces[cue] = url;
+                })
+            );
+
             window.__activeFaces = resolvedFaces;
             setStep("step-face", "done", `loaded (${Object.keys(resolvedFaces).length})`);
 
