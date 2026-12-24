@@ -380,10 +380,26 @@
             }
             setStep("step-gate", "done", "verified");
 
-            // Load bound portrait from Drive
-            const entry = await translator.resolve(selectedEntity, "faces.calm");
-            faceImg.src = await fetchBlobObjectUrl(token, entry.fileId, entry.mime);
-            setStep("step-face", "done", "loaded");
+            // Load bound portrait + optional emotion variants from Drive (RAM-only)
+            const faceKeys = ["calm", "neutral", "happy", "curious", "focused", "asleep", "blink"];
+            const resolvedFaces = {};
+            const calmEntry = await translator.resolve(selectedEntity, "faces.calm");
+            const calmUrl = await fetchBlobObjectUrl(token, calmEntry.fileId, calmEntry.mime);
+            faceImg.src = calmUrl;
+            resolvedFaces.calm = calmUrl;
+
+            await Promise.all(faceKeys.filter((k) => k !== "calm").map(async (cueKey) => {
+              try {
+                const variant = await translator.resolve(selectedEntity, `faces.${cueKey}`);
+                if (variant?.fileId) {
+                  resolvedFaces[cueKey] = await fetchBlobObjectUrl(token, variant.fileId, variant.mime);
+                }
+              } catch {
+                // Optional variant not present in Drive manifest
+              }
+            }));
+            window.__activeFaces = resolvedFaces;
+            setStep("step-face", "done", `loaded (${Object.keys(resolvedFaces).length})`);
 
             // LLM handshake slot (ready to wire to host-bridge / providers)
             const hasAllDevSegments =
@@ -458,7 +474,8 @@
         provider: window.__activeLlmProvider || "openai",
         activeLlmKey: window.__activeLlmKey || null,
         driveToken: window.__driveAccessToken || null,
-        faceUrl: faceImg?.currentSrc || faceImg?.src || null
+        faceUrl: faceImg?.currentSrc || faceImg?.src || null,
+        faces: window.__activeFaces || null
       }, window.location.origin);
     });
     ["pin-input", "slot-2", "slot-3", "slot-4", "aida-llm-order", "llm-order"].forEach((id) => {
