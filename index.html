@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -28,10 +28,10 @@
       overflow: hidden;
     }
     header {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
       padding: 0.55rem 0.85rem; background: var(--panel); border-bottom: 1px solid var(--line);
     }
-    header .title { font-weight: 700; margin-right: 0.35rem; }
+    header .title { font-weight: 700; margin-right: 0.5rem; }
     .pill {
       font-size: 0.78rem; padding: 0.22rem 0.55rem; border-radius: 999px;
       background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
@@ -42,12 +42,13 @@
       border: 1px solid var(--line); border-radius: 6px; padding: 0.38rem 0.6rem;
       font: inherit;
     }
-    select.model-select { background: #2b2f3a; color: #f1f5f9; }
     button { cursor: pointer; }
     button.active { border-color: var(--accent); color: var(--accent); }
     button.danger { background: #dc2626; border-color: #ef4444; color: #fff; }
 
-    .workspace { display: flex; min-height: 0; overflow: hidden; }
+    .workspace {
+      display: flex; min-height: 0; overflow: hidden;
+    }
     .stage-chat {
       flex: 1 1 auto; min-width: 220px;
       display: grid; grid-template-rows: auto 1fr auto;
@@ -73,26 +74,23 @@
 
     /* Push-to-reflow right tray (0 / 25 / 50 / 75 / 100%) */
     .side-tray {
-      flex: 0 0 var(--tray-basis); width: var(--tray-basis); max-width: 100%;
+      flex: 0 0 var(--tray-basis);
+      width: var(--tray-basis);
+      max-width: 100%;
       display: flex; flex-direction: column;
       background: var(--panel); border-left: 1px solid var(--line);
       overflow: hidden; transition: flex-basis 0.18s ease, width 0.18s ease;
     }
-    .side-tray.w-0   { flex: 0 0 0px; width: 0px; border-left: none; }
-    .side-tray.w-25  { flex: 0 0 25vw; width: 25vw; }
-    .side-tray.w-50  { flex: 0 0 50vw; width: 50vw; }
-    .side-tray.w-75  { flex: 0 0 75vw; width: 75vw; }
-    .side-tray.w-100 { flex: 0 0 100vw; width: 100vw; }
+    .side-tray.w-0  { flex: 0 0 0px; width: 0px; border-left: none; }
+    .side-tray.w-25 { flex: 0 0 25vw; width: 25vw; }
+    .side-tray.w-50 { flex: 0 0 50vw; width: 50vw; }
+    .side-tray.w-75 { flex: 0 0 75vw; width: 75vw; }
+    .side-tray.w-100{ flex: 0 0 100vw; width: 100vw; }
     .tray-head {
       display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem;
       padding: 0.5rem 0.65rem; border-bottom: 1px solid var(--line);
     }
     .tray-body { flex: 1; overflow: auto; padding: 0.75rem; }
-    .menu-list { display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.55rem; }
-    .menu-card {
-      display: flex; justify-content: space-between; align-items: center; gap: 0.6rem;
-      padding: 0.6rem 0.7rem; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line);
-    }
     .rpg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
     pre {
       margin: 0; padding: 0.6rem; border-radius: 8px;
@@ -100,10 +98,10 @@
       font-size: 0.78rem; overflow: auto; white-space: pre-wrap; word-break: break-word;
     }
 
-    /* Bottom developer drawer */
+    /* Bottom drawer: Flow / Sleep->Awake / Awake->Sleep / Matryoshka Prompt */
     .bottom-drawer {
       background: var(--panel); border-top: 1px solid var(--line);
-      display: flex; flex-direction: column; max-height: 38vh;
+      display: flex; flex-direction: column; max-height: 36vh;
     }
     .bottom-drawer.collapsed .drawer-body { display: none; }
     .drawer-tabs {
@@ -111,26 +109,39 @@
       padding: 0.4rem 0.75rem; border-bottom: 1px solid var(--line);
     }
     .drawer-body { padding: 0.65rem 0.75rem; overflow: auto; }
-    .flow-row, .branch-controls, .reconnect-row {
-      display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin-bottom: 0.5rem;
-    }
+    .flow-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
+    .branch-controls { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin-bottom: 0.5rem; }
 
-    /* Entity themes */
+    /* Felicity theme overrides when active */
     body[data-entity="felicity"] { --accent: #ef4444; }
-    body[data-entity="felicity"] .btn-back-pin { background: #dc2626; border-color: #ef4444; color: #fff; }
+    body[data-entity="felicity"] .btn-return-pin { background: #dc2626; border-color: #ef4444; color: #fff; }
     body[data-entity="felicity"] button.active { border-color: #ef4444; color: #fecaca; background: transparent; }
+      /* oneAIDA surgical upgrades: 1/4-increment reflow tray */
+    [data-tray-size], .side-tray, .work-tray, #right-tray, #side-tray {
+      transition: flex-basis 0.18s ease, width 0.18s ease;
+    }
+    .tray-w-0   { flex: 0 0 0vw !important;   width: 0vw !important;   overflow: hidden !important; border-left: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+    .tray-w-25  { flex: 0 0 25vw !important;  width: 25vw !important; }
+    .tray-w-50  { flex: 0 0 50vw !important;  width: 50vw !important; }
+    .tray-w-75  { flex: 0 0 75vw !important;  width: 75vw !important; }
+    .tray-w-100 { flex: 0 0 100vw !important; width: 100vw !important; }
+    .aida-tray-snap { display: inline-flex; gap: 0.2rem; align-items: center; }
+    .aida-export-bar { display: inline-flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; }
   </style>
 </head>
 <body data-entity="aida">
   <div class="app">
     <header>
-      <span class="title">oneAIDA</span>
-      <button type="button" id="project-menu-btn">Project Menu</button>
-      <button type="button" id="tools-menu-btn">Tools Menu</button>
-      <button type="button" id="sleep-btn" class="danger">Sleep</button>
-      <button type="button" id="back-pin-btn" class="btn-back-pin">Back to PIN</button>
-      <span id="key-pill" class="pill" style="margin-left:auto;">RAM Key: none</span>
-      <span id="device-pill" class="pill">Device: detecting</span>
+      <span class="title">oneAIDA Work Table</span>
+      <select id="entity-select" aria-label="Entity">
+        <option value="aida">AIDA</option>
+        <option value="felicity">Felicity (DevTest)</option>
+      </select>
+      <span id="key-pill" class="pill">RAM Key: none</span>
+      <input id="ram-key-input" type="password" autocomplete="one-time-code" data-lpignore="true" placeholder="Optional RAM-only key (not saved)" style="width:210px;" />
+      <button type="button" id="stage-key-btn">Stage in RAM</button>
+      <button type="button" id="lock-sleep-btn" class="danger">Lock / Sleep</button>
+      <a class="btn-return-pin" href="./entry.html" style="text-decoration:none;padding:0.38rem 0.6rem;border-radius:6px;border:1px solid var(--line);">Return to PIN</a>
     </header>
 
     <div class="workspace">
@@ -139,21 +150,25 @@
           <img id="face-img" class="face-avatar" src="./assets/aida.png" alt="Entity face" onerror="this.style.display='none'" />
           <div>
             <div id="face-title" style="font-weight:700;">AIDA — Ready</div>
-            <div id="face-sub" style="font-size:0.82rem;color:var(--muted);">Branch: Root: oneAIDA / Floor: Work Table / Room: Main Desk</div>
+            <div id="face-sub" style="font-size:0.82rem;color:var(--muted);">Reflows cleanly as the right tray resizes.</div>
           </div>
         </div>
 
         <div id="chat-log" class="chat-log"></div>
 
         <form id="chat-form" class="chat-form">
-          <input id="chat-input" type="text" placeholder="Say something (e.g. 'I want to show you something', 'calc 12*8', 'rpg roll 1d20')..." required />
+          <input id="chat-input" type="text" placeholder="Message AIDA (or try: use glasses, calc 12*8, snail deep check, uncle chat, rpg roll 1d20)..." required />
           <button type="submit">Send</button>
         </form>
       </section>
 
       <aside id="side-tray" class="side-tray w-50">
         <div class="tray-head">
-          <strong id="tray-title" style="font-size:0.9rem;">Tools Menu</strong>
+          <button type="button" class="skill-btn active" data-skill="glasses">Glasses</button>
+          <button type="button" class="skill-btn" data-skill="calculator">Calculator</button>
+          <button type="button" class="skill-btn" data-skill="snail">Snail</button>
+          <button type="button" class="skill-btn" data-skill="uncle">Uncle Chat</button>
+          <button type="button" class="skill-btn" data-skill="rpg">RPG</button>
           <span style="margin-left:auto;display:flex;gap:0.2rem;">
             <button type="button" class="size-btn" data-w="w-0">0</button>
             <button type="button" class="size-btn" data-w="w-25">1/4</button>
@@ -172,10 +187,7 @@
         <button type="button" class="dtab" data-dtab="sleep-awake">Sleep → Awake</button>
         <button type="button" class="dtab" data-dtab="awake-sleep">Awake → Sleep</button>
         <button type="button" class="dtab" data-dtab="prompt">Prompt (Matryoshka)</button>
-        <button type="button" class="dtab" data-dtab="reconnect">LLM Reconnect</button>
-        <button type="button" id="copy-all-btn" style="margin-left:auto;">Copy All JSON</button>
-        <button type="button" id="download-all-btn">Download .json</button>
-        <button type="button" id="toggle-drawer-btn">Collapse</button>
+        <button type="button" id="toggle-drawer-btn" style="margin-left:auto;">Collapse</button>
       </div>
       <div id="drawer-body" class="drawer-body"></div>
     </section>
@@ -185,226 +197,47 @@
     import { uploadBinaryFile, fetchBlobObjectUrl, findFileByName, readJsonFile, writeJsonFile } from "./src/drive-adapter.mjs";
     import { bootstrapWorkspace, createDriveTranslator } from "./src/drive-map.mjs";
 
+    // Pull in-memory key from opener if available, otherwise keep RAM-only
     if (!window.__activeLlmKey && window.opener && window.opener.__activeLlmKey) {
       window.__activeLlmKey = window.opener.__activeLlmKey;
       window.__activeLlmProvider = window.opener.__activeLlmProvider || "openai";
-      if (window.opener.__selectedEntity) {
-        window.__selectedEntity = window.opener.__selectedEntity;
-      }
     }
 
-    const deviceKind = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ? "phone" : "desktop";
-
-    // Data-driven registries (future-proof: swap renderer to tree/icons without changing buttons)
-    const PROJECT_TABLE = [
-      {
-        id: "main-desk",
-        label: "Main Desk",
-        ancestors: ["Root: oneAIDA", "Floor: Work Table"],
-        status: "current",
-        entities: ["aida", "felicity"],
-        pinProtected: false,
-        whenToUse: "Default workspace for everyday conversation and quick checks."
-      },
-      {
-        id: "rpg-table",
-        label: "RPG Table",
-        ancestors: ["Root: oneAIDA", "Floor: Campaigns"],
-        status: "current",
-        entities: ["aida", "felicity"],
-        pinProtected: false,
-        whenToUse: "Tabletop RPG sessions, character sheets, and dice rolls."
-      },
-      {
-        id: "knime-lab",
-        label: "KNIME Lab",
-        ancestors: ["Root: oneAIDA", "Floor: Desktop Pipelines"],
-        status: "current",
-        device: "desktop",
-        entities: ["aida"],
-        pinProtected: true,
-        whenToUse: "Desktop-only data workflow runs."
-      },
-      {
-        id: "legacy-notes",
-        label: "Legacy Notes (v1)",
-        ancestors: ["Root: oneAIDA", "Floor: Archive"],
-        status: "retired",
-        entities: ["aida", "felicity"],
-        pinProtected: false,
-        whenToUse: "Historical reference only."
-      }
-    ];
-
-    const TOOL_TABLE = [
-      {
-        id: "glasses",
-        label: "Glasses",
-        status: "current",
-        device: "any",
-        defaultWidth: "w-100",
-        entities: ["aida", "felicity"],
-        pinProtected: false,
-        whenToUse: "Inspect something the user wants to show, read, or frame up close."
-      },
-      {
-        id: "calculator",
-        label: "Calculator",
-        status: "current",
-        device: "any",
-        defaultWidth: "w-25",
-        entities: ["aida", "felicity"],
-        pinProtected: false,
-        whenToUse: "Exact arithmetic and numeric checks."
-      },
-      {
-        id: "snail",
-        label: "Snail",
-        status: "current",
-        device: "any",
-        defaultWidth: "w-50",
-        entities: ["aida", "felicity"],
-        pinProtected: false,
-        whenToUse: "Slow, careful multi-step verification."
-      },
-      {
-        id: "uncle-chat",
-        label: "Uncle Chat",
-        status: "current",
-        device: "any",
-        defaultWidth: "w-50",
-        entities: ["aida"],
-        pinProtected: true,
-        whenToUse: "External second-opinion hand-off."
-      },
-      {
-        id: "rpg",
-        label: "RPG Sheet",
-        status: "current",
-        device: "any",
-        defaultWidth: "w-75",
-        entities: ["aida", "felicity"],
-        pinProtected: false,
-        whenToUse: "Track HP, inventory, room, and dice rolls."
-      },
-      {
-        id: "sms-sender",
-        label: "Send SMS",
-        status: "current",
-        device: "phone",
-        defaultWidth: "w-25",
-        entities: ["aida", "felicity"],
-        pinProtected: true,
-        whenToUse: "Send a text message (phone only)."
-      },
-      {
-        id: "knime-runner",
-        label: "KNIME Runner",
-        status: "current",
-        device: "desktop",
-        defaultWidth: "w-50",
-        entities: ["aida"],
-        pinProtected: true,
-        whenToUse: "Trigger a local KNIME workflow (desktop only)."
-      },
-      {
-        id: "old-ocr",
-        label: "OCR v0 (Retired)",
-        status: "retired",
-        device: "any",
-        defaultWidth: "w-50",
-        entities: ["aida", "felicity"],
-        pinProtected: false,
-        whenToUse: "Replaced by Glasses."
-      }
-    ];
-
-    const MENU_RENDERERS = {
-      searchableList({ items, query, onSelect, metaLine }) {
-        const q = (query || "").trim().toLowerCase();
-        const filtered = items.filter((it) =>
-          !q || it.label.toLowerCase().includes(q) || it.id.toLowerCase().includes(q) || (it.whenToUse || "").toLowerCase().includes(q)
-        );
-        if (!filtered.length) return `<div class="pill">No matching items.</div>`;
-        return `<div class="menu-list">${filtered.map((it) => `
-          <div class="menu-card">
-            <div>
-              <div style="font-weight:700;">${it.label} <span class="pill">${it.status}</span>${it.pinProtected ? ' <span class="pill">PIN</span>' : ""}</div>
-              <div style="font-size:0.8rem;color:var(--muted);">${it.whenToUse || ""}</div>
-              <div style="font-size:0.74rem;color:var(--muted);">${metaLine(it)}</div>
-            </div>
-            <button type="button" class="menu-pick" data-id="${it.id}">Load</button>
-          </div>
-        `).join("")}</div>`;
-      }
-    };
-
     const state = {
-      entity: window.__selectedEntity === "felicity" ? "felicity" : "aida",
-      model: "gpt-4.1-mini",
-      trayMode: "tools-menu", // "tools-menu" | "project-menu" | "skill"
-      menuQuery: "",
-      showRetired: false,
-      activeSkillId: null,
-      activeProject: PROJECT_TABLE[0],
+      entity: "aida",
+      skill: "glasses",
+      drawerTab: "flow",
       turns: [],
       recent: [],
       shortMem: [],
       longMem: [],
+      branchAncestors: ["Root: oneAIDA", "Floor: Work Table"],
+      currentRoom: "Room: Main Desk",
+      siblingNoteExcluded: "Sibling Room: Archive (excluded by Matryoshka)",
       sleepToAwake: {
         packageVersion: 0,
         status: "cold-start (empty)",
-        identity: "Base entity persona definition."
+        identity: "Base persona definition loaded from entry ritual."
       },
-      lastPrompt: "",
-      drawerTab: "flow",
-      rpg: { hp: "20/20", inventory: ["Lantern", "Fragment Pouch"], rolls: [] },
-      calcExpr: "12 * 8",
-      calcResult: "96",
-      glassesNote: "Ready to inspect what you show me."
+      rpg: {
+        hp: "20/20",
+        location: "Entry Threshold",
+        inventory: ["Lantern", "Fragment Pouch"],
+        rolls: []
+      },
+      calcExpr: "6 * 7",
+      calcResult: "42",
+      glassesNote: "Ready for OCR / visual frame inspection.",
+      snailNote: "Queued for slow multi-step verification.",
+      uncleNote: "External hand-off channel idle."
     };
 
     const $ = (id) => document.getElementById(id);
 
-    function isAvailable(item) {
-      const entityOk = !item.entities || item.entities.includes(state.entity);
-      const deviceOk = !item.device || item.device === "any" || item.device === deviceKind;
-      const statusOk = state.showRetired ? true : item.status === "current";
-      return entityOk && deviceOk && statusOk;
-    }
-
-    function getInspectableManifest() {
-      return {
-        device: deviceKind,
-        entity: state.entity,
-        currentProject: state.activeProject.id,
-        availableTools: TOOL_TABLE.filter(isAvailable).map(({ id, label, whenToUse, defaultWidth, pinProtected }) =>
-          ({ id, label, whenToUse, defaultWidth, pinProtected })
-        ),
-        availableProjects: PROJECT_TABLE.filter(isAvailable).map(({ id, label, whenToUse, pinProtected }) =>
-          ({ id, label, whenToUse, pinProtected })
-        )
-      };
-    }
-
-    function setTrayWidth(wClass) {
-      const tray = $("side-tray");
-      tray.className = `side-tray ${wClass}`;
-      document.querySelectorAll(".size-btn").forEach((b) => b.classList.toggle("active", b.dataset.w === wClass));
-    }
-
-    function applyEntityTheme() {
-      document.body.dataset.entity = state.entity;
-      $("face-title").textContent = `${state.entity === "felicity" ? "Felicity (DevTest)" : "AIDA"} — Ready`;
-      $("face-sub").textContent = `Branch: ${state.activeProject.ancestors.join(" / ")} / Room: ${state.activeProject.label}`;
-      $("device-pill").textContent = `Device: ${deviceKind}`;
-      refreshKeyPill();
-    }
-
     function refreshKeyPill() {
       const pill = $("key-pill");
       if (window.__activeLlmKey) {
-        pill.textContent = `RAM Key: ${window.__activeLlmProvider || "openai"} (${state.model})`;
+        pill.textContent = `RAM Key: ${window.__activeLlmProvider || "openai"} (active)`;
         pill.className = "pill ok";
       } else {
         pill.textContent = "RAM Key: none";
@@ -416,106 +249,48 @@
       return {
         entity: state.entity,
         timestamp: new Date().toISOString(),
-        branchPath: [...state.activeProject.ancestors, `Room: ${state.activeProject.label}`],
+        branchPath: [...state.branchAncestors, state.currentRoom],
         contextCounts: {
           turns: state.turns.length,
           recent: state.recent.length,
           short: state.shortMem.length,
           long: state.longMem.length
         },
-        activeSkillId: state.activeSkillId,
         rpg: state.rpg,
-        note: "Secrets/keys are never included in Sleep hand-off."
+        note: "Key material is never included in Sleep hand-off."
       };
     }
 
     function buildMatryoshkaPrompt(userText) {
-      const manifest = getInspectableManifest();
-      return [
-        ...state.activeProject.ancestors,
-        `Room: ${state.activeProject.label}`,
-        `Available Tools: ${manifest.availableTools.map((t) => `${t.id} (${t.whenToUse})`).join(" ; ")}`,
-        `Available Projects: ${manifest.availableProjects.map((p) => p.id).join(", ")}`,
+      const layers = [
+        ...state.branchAncestors,
+        state.currentRoom,
         `Long(${state.longMem.length}): ${state.longMem.slice(-2).join(" | ") || "none"}`,
         `Short(${state.shortMem.length}): ${state.shortMem.slice(-2).join(" | ") || "none"}`,
         `Recent(${state.recent.length}): ${state.recent.slice(-3).join(" | ") || "none"}`,
         `User Turn: ${userText}`
-      ].join("\n");
+      ];
+      return layers.join("\n");
     }
 
-    function compressContext(line) {
-      state.turns.push(line);
-      if (state.turns.length > 4) state.recent.push(state.turns.shift());
-      if (state.recent.length > 4) state.shortMem.push(`Summary: ${state.recent.splice(0, 2).join(" / ")}`);
-      if (state.shortMem.length > 3) state.longMem.push(`Archive: ${state.shortMem.shift()}`);
-    }
-
-    function openTool(toolId) {
-      const tool = TOOL_TABLE.find((t) => t.id === toolId);
-      if (!tool) {
-        appendMsg("assistant", `Tool "${toolId}" is not available or was retired.`);
-        return;
+    function compressContext(entryLine) {
+      state.turns.push(entryLine);
+      if (state.turns.length > 4) {
+        state.recent.push(state.turns.shift());
       }
-      state.activeSkillId = tool.id;
-      state.trayMode = "skill";
-      setTrayWidth(tool.defaultWidth || "w-50");
-      renderTray();
-    }
-
-    function openProject(projectId) {
-      const proj = PROJECT_TABLE.find((p) => p.id === projectId);
-      if (!proj) return;
-      state.activeProject = proj;
-      applyEntityTheme();
-      if (proj.id === "rpg-table") openTool("rpg");
-      else renderTray();
-      renderDrawer();
+      if (state.recent.length > 4) {
+        state.shortMem.push(`Summary: ${state.recent.splice(0, 2).join(" / ")}`);
+      }
+      if (state.shortMem.length > 3) {
+        state.longMem.push(`Archive: ${state.shortMem.shift()}`);
+      }
     }
 
     function renderTray() {
       const body = $("tray-body");
-      if (state.trayMode === "project-menu") {
-        $("tray-title").textContent = "Project Menu";
+      if (state.skill === "calculator") {
         body.innerHTML = `
-          <div class="branch-controls">
-            <input id="menu-search" placeholder="Search projects..." value="${state.menuQuery}" style="flex:1;" />
-            <label class="pill"><input id="menu-retired" type="checkbox" ${state.showRetired ? "checked" : ""} /> Retired</label>
-          </div>
-          ${MENU_RENDERERS.searchableList({
-            items: PROJECT_TABLE.filter(isAvailable),
-            query: state.menuQuery,
-            metaLine: (p) => `${p.ancestors.join(" / ")} · device: ${p.device || "any"}`
-          })}
-        `;
-        $("menu-search").oninput = (e) => { state.menuQuery = e.target.value; renderTray(); };
-        $("menu-retired").onchange = (e) => { state.showRetired = e.target.checked; renderTray(); };
-        body.querySelectorAll(".menu-pick").forEach((btn) => { btn.onclick = () => openProject(btn.dataset.id); });
-        return;
-      }
-
-      if (state.trayMode === "tools-menu") {
-        $("tray-title").textContent = "Tools Menu";
-        body.innerHTML = `
-          <div class="branch-controls">
-            <input id="menu-search" placeholder="Search tools..." value="${state.menuQuery}" style="flex:1;" />
-            <label class="pill"><input id="menu-retired" type="checkbox" ${state.showRetired ? "checked" : ""} /> Retired</label>
-          </div>
-          ${MENU_RENDERERS.searchableList({
-            items: TOOL_TABLE.filter(isAvailable),
-            query: state.menuQuery,
-            metaLine: (t) => `width: ${t.defaultWidth} · device: ${t.device}`
-          })}
-        `;
-        $("menu-search").oninput = (e) => { state.menuQuery = e.target.value; renderTray(); };
-        $("menu-retired").onchange = (e) => { state.showRetired = e.target.checked; renderTray(); };
-        body.querySelectorAll(".menu-pick").forEach((btn) => { btn.onclick = () => openTool(btn.dataset.id); });
-        return;
-      }
-
-      const tool = TOOL_TABLE.find((t) => t.id === state.activeSkillId);
-      $("tray-title").textContent = tool ? tool.label : "Tool";
-      if (state.activeSkillId === "calculator") {
-        body.innerHTML = `
+          <h3>Calculator (slim 1/4 tray friendly)</h3>
           <div style="display:flex;gap:0.4rem;">
             <input id="calc-in" value="${state.calcExpr}" style="flex:1;" />
             <button id="calc-run" type="button">Eval</button>
@@ -523,16 +298,22 @@
           <pre id="calc-out" style="margin-top:0.6rem;">${state.calcResult}</pre>
         `;
         $("calc-run").onclick = () => {
-          state.calcExpr = $("calc-in").value;
-          try { state.calcResult = String(Function(`"use strict"; return (${state.calcExpr});`)()); }
-          catch (err) { state.calcResult = `Error: ${err.message}`; }
+          const expr = $("calc-in").value;
+          state.calcExpr = expr;
+          try {
+            const val = Function(`"use strict"; return (${expr});`)();
+            state.calcResult = String(val);
+          } catch (err) {
+            state.calcResult = `Error: ${err.message}`;
+          }
           renderTray();
         };
-      } else if (state.activeSkillId === "rpg") {
+      } else if (state.skill === "rpg") {
         body.innerHTML = `
+          <h3>RPG State & Dice</h3>
           <div class="rpg-grid" style="margin-bottom:0.6rem;">
             <div class="pill">HP: ${state.rpg.hp}</div>
-            <div class="pill">Room: ${state.activeProject.label}</div>
+            <div class="pill">Room: ${state.rpg.location}</div>
           </div>
           <div style="display:flex;gap:0.4rem;margin-bottom:0.6rem;">
             <button id="roll-d20" type="button">Roll 1d20</button>
@@ -542,19 +323,22 @@
         `;
         const roll = (sides, count) => {
           const dice = Array.from({ length: count }, () => Math.floor(Math.random() * sides) + 1);
-          state.rpg.rolls.unshift(`${count}d${sides} = [${dice.join(",")}] → ${dice.reduce((a, b) => a + b, 0)}`);
+          const total = dice.reduce((a, b) => a + b, 0);
+          state.rpg.rolls.unshift(`${count}d${sides} = [${dice.join(",")}] → ${total}`);
           renderTray();
         };
         $("roll-d20").onclick = () => roll(20, 1);
         $("roll-2d6").onclick = () => roll(6, 2);
-      } else if (state.activeSkillId === "glasses") {
-        body.innerHTML = `<h3>Glasses</h3><pre>${state.glassesNote}</pre>`;
+      } else if (state.skill === "glasses") {
+        body.innerHTML = `<h3>Glasses (full-screen friendly)</h3><pre>${state.glassesNote}</pre>`;
+      } else if (state.skill === "snail") {
+        body.innerHTML = `<h3>Snail (Deep / Slow Check)</h3><pre>${state.snailNote}</pre>`;
       } else {
-        body.innerHTML = `<h3>${tool ? tool.label : "Tool"}</h3><pre>${tool ? tool.whenToUse : "Ready."}</pre>`;
+        body.innerHTML = `<h3>Uncle Chat (External Bridge)</h3><pre>${state.uncleNote}</pre>`;
       }
     }
 
-    function renderDrawer() {
+    function renderDrawer(lastPrompt = "") {
       const body = $("drawer-body");
       if (state.drawerTab === "flow") {
         body.innerHTML = `
@@ -570,56 +354,18 @@
         body.innerHTML = `<pre>${JSON.stringify(state.sleepToAwake, null, 2)}</pre>`;
       } else if (state.drawerTab === "awake-sleep") {
         body.innerHTML = `<pre>${JSON.stringify(buildAwakeToSleepPayload(), null, 2)}</pre>`;
-      } else if (state.drawerTab === "prompt") {
-        body.innerHTML = `<pre>${state.lastPrompt || buildMatryoshkaPrompt("(no turn sent yet)")}</pre>`;
       } else {
         body.innerHTML = `
-          <div class="reconnect-row">
-            <select id="reconnect-model" class="model-select">
-              <option value="gpt-4.1-mini" ${state.model === "gpt-4.1-mini" ? "selected" : ""}>gpt-4.1-mini</option>
-              <option value="gpt-4.1" ${state.model === "gpt-4.1" ? "selected" : ""}>gpt-4.1</option>
-            </select>
-            <input id="reconnect-order" type="password" autocomplete="one-time-code" data-lpignore="true" placeholder="Key Order (RAM only)" />
-            <input id="reconnect-key" type="password" autocomplete="one-time-code" data-lpignore="true" placeholder="Or session key (RAM only)" />
-            <button id="reconnect-apply" type="button">Reconnect</button>
+          <div class="branch-controls">
+            <span class="pill">Branch: ${state.branchAncestors.join(" / ")} / <strong>${state.currentRoom}</strong></span>
+            <button id="room-rpg" type="button">Switch Room → RPG Table</button>
+            <button id="room-desk" type="button">Switch Room → Main Desk</button>
           </div>
-          <div class="pill">Re-assembles in RAM only; never written to disk or exported.</div>
+          <pre>${lastPrompt || buildMatryoshkaPrompt("(no turn sent yet)")}</pre>
         `;
-        $("reconnect-apply").onclick = () => {
-          state.model = $("reconnect-model").value;
-          const directKey = $("reconnect-key").value.trim();
-          if (directKey) {
-            window.__activeLlmKey = directKey;
-            window.__activeLlmProvider = "openai";
-          }
-          $("reconnect-key").value = "";
-          $("reconnect-order").value = "";
-          refreshKeyPill();
-          appendMsg("assistant", `LLM Reconnect staged model ${state.model} in RAM.`);
-        };
+        $("room-rpg").onclick = () => { state.currentRoom = "Room: RPG Table"; state.rpg.location = "RPG Table"; renderDrawer(lastPrompt); renderTray(); };
+        $("room-desk").onclick = () => { state.currentRoom = "Room: Main Desk"; state.rpg.location = "Main Desk"; renderDrawer(lastPrompt); renderTray(); };
       }
-    }
-
-    function exportAllSnapshot() {
-      return {
-        exportedAt: new Date().toISOString(),
-        device: deviceKind,
-        entity: state.entity,
-        model: state.model,
-        activeProject: state.activeProject,
-        activeSkillId: state.activeSkillId,
-        manifest: getInspectableManifest(),
-        contextFlow: {
-          turns: state.turns,
-          recent: state.recent,
-          shortMem: state.shortMem,
-          longMem: state.longMem
-        },
-        sleepToAwake: state.sleepToAwake,
-        awakeToSleep: buildAwakeToSleepPayload(),
-        lastPrompt: state.lastPrompt,
-        rpg: state.rpg
-      };
     }
 
     function appendMsg(role, text) {
@@ -630,29 +376,57 @@
       $("chat-log").scrollTop = $("chat-log").scrollHeight;
     }
 
-    function wipeRamSecrets() {
+    function routeSkillFromText(text) {
+      const lower = text.toLowerCase();
+      if (lower.includes("calc")) { state.skill = "calculator"; renderTray(); }
+      else if (lower.includes("glasses")) { state.skill = "glasses"; renderTray(); }
+      else if (lower.includes("snail")) { state.skill = "snail"; renderTray(); }
+      else if (lower.includes("uncle")) { state.skill = "uncle"; renderTray(); }
+      else if (lower.includes("rpg")) { state.skill = "rpg"; renderTray(); }
+    }
+
+    $("stage-key-btn").onclick = () => {
+      const val = $("ram-key-input").value.trim();
+      if (!val) return;
+      window.__activeLlmKey = val;
+      window.__activeLlmProvider = "openai";
+      $("ram-key-input").value = "";
+      refreshKeyPill();
+    };
+
+    $("lock-sleep-btn").onclick = () => {
       window.__activeLlmKey = null;
       window.__activeLlmProvider = null;
       window.__stagedLlmOrder = null;
+      $("ram-key-input").value = "";
       refreshKeyPill();
-    }
+      appendMsg("assistant", "Locked & asleep: in-memory LLM key wiped.");
+    };
 
-    $("project-menu-btn").onclick = () => { state.trayMode = "project-menu"; state.menuQuery = ""; setTrayWidth("w-50"); renderTray(); };
-    $("tools-menu-btn").onclick = () => { state.trayMode = "tools-menu"; state.menuQuery = ""; setTrayWidth("w-50"); renderTray(); };
-    $("sleep-btn").onclick = () => {
-      state.sleepToAwake = buildAwakeToSleepPayload();
-      wipeRamSecrets();
-      appendMsg("assistant", "Sleep checkpoint staged; RAM keys wiped.");
-      renderDrawer();
+    $("entity-select").onchange = (e) => {
+      state.entity = e.target.value;
+      document.body.dataset.entity = state.entity;
+      $("face-title").textContent = state.entity === "felicity" ? "Felicity (DevTest) — Ready" : "AIDA — Ready";
     };
-    $("back-pin-btn").onclick = () => {
-      wipeRamSecrets();
-      window.location.href = "./entry.html";
-    };
+
+    document.querySelectorAll(".skill-btn").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".skill-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.skill = btn.dataset.skill;
+        renderTray();
+      };
+    });
 
     document.querySelectorAll(".size-btn").forEach((btn) => {
-      btn.onclick = () => setTrayWidth(btn.dataset.w);
+      btn.onclick = () => {
+        document.querySelectorAll(".size-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tray = $("side-tray");
+        tray.className = `side-tray ${btn.dataset.w}`;
+      };
     });
+
     document.querySelectorAll(".dtab").forEach((btn) => {
       btn.onclick = () => {
         document.querySelectorAll(".dtab").forEach((b) => b.classList.remove("active"));
@@ -661,49 +435,29 @@
         renderDrawer();
       };
     });
+
     $("toggle-drawer-btn").onclick = () => {
       const d = $("bottom-drawer");
       d.classList.toggle("collapsed");
       $("toggle-drawer-btn").textContent = d.classList.contains("collapsed") ? "Expand" : "Collapse";
     };
-    $("copy-all-btn").onclick = async () => {
-      const json = JSON.stringify(exportAllSnapshot(), null, 2);
-      await navigator.clipboard?.writeText(json);
-      appendMsg("assistant", "Copied full state snapshot (keys excluded) to clipboard.");
-    };
-    $("download-all-btn").onclick = () => {
-      const blob = new Blob([JSON.stringify(exportAllSnapshot(), null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `oneaida-state-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    };
 
     $("chat-form").onsubmit = async (e) => {
       e.preventDefault();
-      const text = $("chat-input").value.trim();
+      const input = $("chat-input");
+      const text = input.value.trim();
       if (!text) return;
-      $("chat-input").value = "";
+      input.value = "";
+
       appendMsg("user", text);
+      routeSkillFromText(text);
       compressContext(`U: ${text}`);
 
-      const lower = text.toLowerCase();
-      if (lower.includes("show") || lower.includes("glasses")) {
-        openTool("glasses");
-        appendMsg("assistant", "Let me get my glasses...");
-      } else if (lower.includes("calc")) {
-        openTool("calculator");
-      } else if (lower.includes("rpg")) {
-        openProject("rpg-table");
-      }
-
-      state.lastPrompt = buildMatryoshkaPrompt(text);
-      renderDrawer();
+      const prompt = buildMatryoshkaPrompt(text);
+      renderDrawer(prompt);
 
       if (!window.__activeLlmKey) {
-        appendMsg("assistant", "No RAM key active. Open LLM Reconnect in the bottom drawer (or launch from an open entry session) to call OpenAI.");
+        appendMsg("assistant", "No RAM key staged yet. Use 'Stage in RAM' above (or launch from an open entry session) to call OpenAI.");
         return;
       }
 
@@ -714,21 +468,144 @@
             "Content-Type": "application/json",
             "Authorization": `Bearer ${window.__activeLlmKey}`
           },
-          body: JSON.stringify({ model: state.model, input: state.lastPrompt })
+          body: JSON.stringify({
+            model: "gpt-4.1-mini",
+            input: prompt
+          })
         });
         const data = await res.json();
         const reply = data.output_text || data.error?.message || JSON.stringify(data).slice(0, 400);
         appendMsg("assistant", reply);
         compressContext(`A: ${reply.slice(0, 80)}`);
-        renderDrawer();
+        renderDrawer(prompt);
       } catch (err) {
         appendMsg("assistant", `OpenAI error: ${err.message}`);
       }
     };
 
-    applyEntityTheme();
+    refreshKeyPill();
     renderTray();
     renderDrawer();
   </script>
+<script type="module">
+  // Surgical UI extensions: 1/4 tray increments + rich key-free Export All
+  const TRAY_CLASSES = ["tray-w-0", "tray-w-25", "tray-w-50", "tray-w-75", "tray-w-100"];
+  const TRAY_SNAPS = [
+    { label: "0",    cls: "tray-w-0" },
+    { label: "1/4",  cls: "tray-w-25" },
+    { label: "1/2",  cls: "tray-w-50" },
+    { label: "3/4",  cls: "tray-w-75" },
+    { label: "Full", cls: "tray-w-100" }
+  ];
+
+  const trace = {
+    sleepToAwake: null,
+    awakeToSleep: null,
+    turns: [],          // { index, at, room, branch, user, assistant, skillReceipts, layersAfter }
+    layers: { turns: [], recent: [], short: [], long: [] },
+    lastPrompt: null
+  };
+
+  window.__oneAidaTrace = trace;
+  window.__recordSleepToAwake = (pkg) => { trace.sleepToAwake = structuredClone(pkg ?? null); };
+  window.__recordAwakeToSleep = (pkg) => { trace.awakeToSleep = structuredClone(pkg ?? null); };
+  window.__recordTurnEvolution = (entry) => {
+    trace.turns.push({ index: trace.turns.length + 1, at: new Date().toISOString(), ...entry });
+    if (entry.layersAfter) trace.layers = structuredClone(entry.layersAfter);
+    if (entry.prompt !== undefined) trace.lastPrompt = entry.prompt;
+  };
+
+  function findRightTray() {
+    return document.querySelector("#side-tray, #right-tray, .side-tray, .work-tray, aside");
+  }
+
+  function setTraySnap(cls) {
+    const tray = findRightTray();
+    if (!tray) return;
+    tray.classList.remove(...TRAY_CLASSES);
+    tray.classList.add(cls);
+    document.querySelectorAll("[data-tray-snap]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.traySnap === cls);
+    });
+  }
+
+  function mountTraySnaps() {
+    const tray = findRightTray();
+    if (!tray || tray.querySelector(".aida-tray-snap")) return;
+    const bar = document.createElement("div");
+    bar.className = "aida-tray-snap";
+    bar.setAttribute("aria-label", "Tray width");
+    for (const s of TRAY_SNAPS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = s.label;
+      btn.dataset.traySnap = s.cls;
+      btn.addEventListener("click", () => setTraySnap(s.cls));
+      bar.appendChild(btn);
+    }
+    const header = tray.querySelector(".tray-head, header, .panel-header") || tray;
+    header.prepend(bar);
+    setTraySnap("tray-w-50");
+  }
+
+  function buildExportBundle() {
+    const hostState = window.__oneAidaHostState || {};
+    return {
+      exportedAt: new Date().toISOString(),
+      schema: "oneaida-worktable-export-v2",
+      entity: hostState.entity ?? document.body.dataset.entity ?? null,
+      room: hostState.room ?? null,
+      branch: hostState.branch ?? null,
+      handoff: {
+        arriving_sleep_to_awake: trace.sleepToAwake ?? hostState.sleepToAwake ?? null,
+        exiting_awake_to_sleep: trace.awakeToSleep ?? hostState.awakeToSleep ?? null
+      },
+      memoryEvolution: {
+        layers: trace.layers,
+        turnHistory: trace.turns,
+        lastPrompt: trace.lastPrompt ?? hostState.lastPrompt ?? null
+      },
+      // Explicitly omit RAM LLM keys, staged orders, and OAuth tokens
+      redacted: ["window.__activeLlmKey", "window.__stagedLlmOrder", "oauthAccessToken"]
+    };
+  }
+
+  function mountExportAll() {
+    const drawer = document.querySelector("#bottom-drawer, .bottom-drawer, .dev-drawer, footer");
+    if (!drawer || drawer.querySelector(".aida-export-bar")) return;
+    const bar = document.createElement("div");
+    bar.className = "aida-export-bar";
+
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.textContent = "Copy All";
+    copyBtn.addEventListener("click", async () => {
+      const text = JSON.stringify(buildExportBundle(), null, 2);
+      await navigator.clipboard?.writeText(text);
+      copyBtn.textContent = "Copied";
+      setTimeout(() => (copyBtn.textContent = "Copy All"), 1200);
+    });
+
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "button";
+    saveBtn.textContent = "Save All (.json)";
+    saveBtn.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(buildExportBundle(), null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `oneaida-bundle-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    bar.append(copyBtn, saveBtn);
+    const tabs = drawer.querySelector(".drawer-tabs, .tabs, header") || drawer;
+    tabs.append(bar);
+  }
+
+  mountTraySnaps();
+  mountExportAll();
+</script>
 </body>
 </html>
