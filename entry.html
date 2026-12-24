@@ -363,7 +363,7 @@
               : gateRes.state;
             let llm = await runLlmHandshake({ entity: selectedEntity, token, gateState: handshakeGateState });
             console.info("[Step 4]", { hasAllDevSegments, hasOrder: Boolean(window.__stagedLlmOrder), provider: window.__stagedLlmProvider });
-            if (hasAllDevSegments && window.__stagedLlmOrder) {
+            if (window.__stagedLlmOrder) {
               try {
                 const frags = await fetchFragmentsJson({ token, provider: window.__stagedLlmProvider || "openai" });
                 const assembled = assembleKeyFromFragments(frags, window.__stagedLlmOrder);
