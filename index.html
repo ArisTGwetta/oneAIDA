@@ -236,6 +236,26 @@
       }
     }
 
+    // Accept one-shot RAM handoff from entry.html (same-origin only, never persisted)
+    window.addEventListener("message", (event) => {
+      if (event.origin !== window.location.origin) return;
+      const msg = event.data;
+      if (!msg || msg.type !== "ONEAIDA_HANDOFF") return;
+      if (msg.entity) window.__selectedEntity = msg.entity;
+      if (msg.driveToken) window.__driveAccessToken = msg.driveToken;
+      if (msg.activeLlmKey) window.__activeLlmKey = msg.activeLlmKey;
+      if (msg.provider) window.__activeLlmProvider = msg.provider;
+      if (msg.faceUrl) window.__activeFaceUrl = msg.faceUrl;
+      if (typeof applyModeUI === "function") {
+        state.entity = window.__selectedEntity === "felicity" ? "felicity" : "aida";
+        applyModeUI();
+      }
+    });
+    if (window.opener && window.opener !== window) {
+      try {
+        window.opener.postMessage({ type: "ONEAIDA_READY" }, window.location.origin);
+      } catch {}
+    }
     const deviceKind = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ? "phone" : "desktop";
 
     const ASSET_REPOS = {

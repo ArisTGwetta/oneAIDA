@@ -430,7 +430,38 @@
 
     const pinInputEl = document.getElementById("pin-input");
     let activeInput = pinInputEl;
-    ["pin-input", "slot-2", "slot-3", "slot-4"].forEach((id) => {
+    let workTableWin = null;
+    const openWorkTableLink = document.querySelector('#wake-actions a[href="./index.html"]');
+    if (openWorkTableLink) {
+      openWorkTableLink.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        workTableWin = window.open("./index.html", "oneaida_worktable");
+        if (!workTableWin) {
+          window.location.href = "./index.html";
+        }
+      });
+    }
+
+    window.addEventListener("message", (event) => {
+      if (event.origin !== window.location.origin) return;
+      const msg = event.data;
+      if (!msg || msg.type !== "ONEAIDA_READY") return;
+      const target = event.source || workTableWin;
+      if (!target) return;
+      const entity = !document.getElementById("phase-dev")?.classList.contains("hidden")
+        ? "felicity"
+        : "aida";
+      const faceImg = document.querySelector("#wake-panel img, .wake-portrait img, #face-img");
+      target.postMessage({
+        type: "ONEAIDA_HANDOFF",
+        entity,
+        provider: window.__activeLlmProvider || "openai",
+        activeLlmKey: window.__activeLlmKey || null,
+        driveToken: window.__driveAccessToken || null,
+        faceUrl: faceImg?.currentSrc || faceImg?.src || null
+      }, window.location.origin);
+    });
+    ["pin-input", "slot-2", "slot-3", "slot-4", "aida-llm-order", "llm-order"].forEach((id) => {
       document.getElementById(id)?.addEventListener("focus", (ev) => {
         activeInput = ev.target;
       });
