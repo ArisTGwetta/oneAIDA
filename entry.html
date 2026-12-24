@@ -121,6 +121,19 @@
       font-size: 0.85rem;
     }
     #err { color: #fca5a5; font-size: 0.85rem; margin-top: 0.75rem; min-height: 1.1em; }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 0.85rem; }
+    .key {
+      padding: 0.75rem 0;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .key:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .key.enter { background: var(--accent); color: #0b0f17; border: 0; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -136,9 +149,23 @@
       </div>
 
       <form id="pin-form">
-        <input id="pin-input" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off" required />
+        <input id="pin-input" type="password" inputmode="numeric" placeholder="PIN" autocomplete="one-time-code" data-lpignore="true" required />
         <button type="submit" class="primary">Enter</button>
       </form>
+      <div class="keypad" id="keypad" aria-label="PIN keypad">
+        <button type="button" class="key" data-k="1">1</button>
+        <button type="button" class="key" data-k="2">2</button>
+        <button type="button" class="key" data-k="3">3</button>
+        <button type="button" class="key" data-k="4">4</button>
+        <button type="button" class="key" data-k="5">5</button>
+        <button type="button" class="key" data-k="6">6</button>
+        <button type="button" class="key" data-k="7">7</button>
+        <button type="button" class="key" data-k="8">8</button>
+        <button type="button" class="key" data-k="9">9</button>
+        <button type="button" class="key" data-action="clear">CLR</button>
+        <button type="button" class="key" data-k="0">0</button>
+        <button type="button" class="key enter" data-action="enter">OK</button>
+      </div>
       <div id="err"></div>
     </section>
 
@@ -166,6 +193,7 @@
     import { bootstrapWorkspace, createDriveTranslator } from "./src/drive-map.mjs";
     import { createRouteGate } from "./src/route-gate.mjs";
     import { applyEntityTheme } from "./src/entity-themes.mjs";
+    import { runLlmHandshake } from "./src/llm-handshake.mjs";
 
     const CLIENT_ID = "807959856347-ankivdi6ql1du0o18u4vtpe137nom5h7.apps.googleusercontent.com";
     let selectedEntity = "aida";
@@ -247,7 +275,8 @@
             setStep("step-face", "done", "loaded");
 
             // LLM handshake slot (ready to wire to host-bridge / providers)
-            setStep("step-llm", "done", "ready");
+            const llm = await runLlmHandshake({ entity: selectedEntity, token, gateState: gateRes.state });
+            setStep("step-llm", llm.ok ? "done" : "err", llm.detail);
             faceRing.classList.remove("building", "sleeping");
             faceRing.classList.add("awake");
             wakeTitle.textContent = theme.awakeText;
@@ -259,6 +288,21 @@
         },
       });
       client.requestAccessToken({ prompt: "" });
+    });
+
+    const pinInputEl = document.getElementById("pin-input");
+    document.getElementById("keypad")?.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button");
+      if (!btn) return;
+      if (btn.dataset.k) {
+        pinInputEl.value += btn.dataset.k;
+        pinInputEl.focus();
+      } else if (btn.dataset.action === "clear") {
+        pinInputEl.value = "";
+        pinInputEl.focus();
+      } else if (btn.dataset.action === "enter") {
+        document.getElementById("pin-form").requestSubmit();
+      }
     });
 
     document.getElementById("sleep-again").addEventListener("click", () => {
