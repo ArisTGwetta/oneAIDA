@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>oneAIDA — Entry</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --accent: #5ba4ff;
+      --accent-soft: rgba(91, 164, 255, 0.18);
+      --bg-glow: radial-gradient(circle at 50% 25%, rgba(59, 130, 246, 0.22), #0b0f17 65%);
+      --ring: #3b82f6;
+      --surface: rgba(20, 25, 36, 0.88);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #eef2f7;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background: var(--bg-glow);
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+      transition: background 0.6s ease;
+    }
+    .shell {
+      width: min(440px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.75rem;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .hidden { display: none !important; }
+    h1 { margin: 0 0 0.25rem; font-size: 1.35rem; letter-spacing: 0.02em; }
+    p.sub { margin: 0 0 1.25rem; color: var(--muted); font-size: 0.9rem; }
+    .entity-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; }
+    .tab {
+      flex: 1;
+      padding: 0.5rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab.active {
+      color: var(--text);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    form { display: flex; gap: 0.5rem; }
+    input[type="password"] {
+      flex: 1;
+      padding: 0.7rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(8, 11, 18, 0.8);
+      color: var(--text);
+      font-size: 1rem;
+      letter-spacing: 0.25em;
+    }
+    button.primary {
+      padding: 0.7rem 1.15rem;
+      border-radius: 10px;
+      border: 0;
+      background: var(--accent);
+      color: #0b0f17;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .face-wrap {
+      position: relative;
+      width: 190px;
+      height: 190px;
+      margin: 0.75rem auto 1.25rem;
+      border-radius: 50%;
+      padding: 6px;
+      background: conic-gradient(from 0deg, var(--ring), transparent 45%, var(--ring));
+    }
+    .face-wrap.building { animation: spin 2.2s linear infinite; }
+    .face-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      background: #0d1016;
+      display: block;
+      transition: filter 0.6s ease, opacity 0.6s ease;
+    }
+    .face-wrap.sleeping img { filter: grayscale(0.55) brightness(0.65); }
+    .face-wrap.awake img { filter: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .steps { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 0.5rem; }
+    .steps li {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.55rem 0.75rem;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .steps li.done { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+    .steps li.err { color: #fca5a5; border-color: #ef4444; }
+    .actions { display: flex; gap: 0.5rem; margin-top: 1.25rem; justify-content: center; }
+    a.btn {
+      text-decoration: none;
+      padding: 0.55rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+    #err { color: #fca5a5; font-size: 0.85rem; margin-top: 0.75rem; min-height: 1.1em; }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 0.85rem; }
+    .key {
+      padding: 0.75rem 0;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .key:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .key.enter { background: var(--accent); color: #0b0f17; border: 0; font-weight: 700; }
+    .dev-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.45rem; margin: 0.85rem 0; }
+    .dev-slot { display: flex; flex-direction: column; gap: 0.25rem; text-align: center; }
+    .dev-slot label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .dev-slot input {
+      width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+      font-family: ui-monospace, monospace;
+      font-size: 1rem;
+      padding: 0.6rem 0.2rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+    }
+    .dev-slot input:disabled { opacity: 0.65; cursor: not-allowed; letter-spacing: 0.15em; }
+    .return-pin { background: #ef4444; color: #fff; border: 0; 
+      width: 100%;
+      margin-top: 0.65rem;
+      padding: 0.7rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .return-pin:hover { color: var(--text); border-color: var(--accent); }
+      /* Model selector gray surface (both entities) */
+    #aida-llm-provider, #dev-llm-provider {
+      background: #2b2f3a !important;
+      color: #f1f5f9 !important;
+      border: 1px solid rgba(255,255,255,0.22) !important;
+    }
+    /* Felicity: solid red "Return to PIN", red-framed Enter / OK / Selections */
+    body[data-entity="felicity"] #dev-back,
+    body[data-entity="felicity"] #return-to-pin,
+    body[data-entity="felicity"] .return-pin {
+      background: #dc2626 !important;
+      color: #ffffff !important;
+      border: 1px solid #ef4444 !important;
+    }
+    body[data-entity="felicity"] button:not(#dev-back):not(#return-to-pin):not(.return-pin),
+    body[data-entity="felicity"] .btn,
+    body[data-entity="felicity"] .tab.active {
+      background: transparent !important;
+      color: #fecaca !important;
+      border: 1px solid #ef4444 !important;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <!-- Phase 1: Replaceable Unlock Slot (PIN Pad today) -->
+    <section id="phase-unlock">
+      <h1 id="title">oneAIDA</h1>
+      <p class="sub">Enter your PIN and press Enter to connect Drive and wake.</p>
+
+      <div class="entity-tabs">
+        <button type="button" class="tab active" data-entity="aida">AIDA</button>
+        <button type="button" class="tab" data-entity="felicity">DevTest</button>
+      </div>
+
+      <form id="pin-form" style="display:flex;flex-direction:column;gap:0.65rem;">
+        <input id="pin-input" type="password" inputmode="numeric" placeholder="PIN" autocomplete="one-time-code" data-lpignore="true" required />
+          <div id="aida-llm-row" style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;width:100%;text-align:left;">
+            <select id="aida-llm-provider" aria-label="LLM Provider" style="padding:0.45rem;border-radius:6px;">
+              <option value="openai">openai</option>
+            </select>
+            <input id="aida-llm-order" type="password" inputmode="numeric" autocomplete="one-time-code" data-lpignore="true" placeholder="Key Order" style="padding:0.45rem;border-radius:6px;" />
+          </div>
+        </form>
+      <div class="keypad" id="keypad" aria-label="PIN keypad">
+        <button type="button" class="key" data-k="1">1</button>
+        <button type="button" class="key" data-k="2">2</button>
+        <button type="button" class="key" data-k="3">3</button>
+        <button type="button" class="key" data-k="4">4</button>
+        <button type="button" class="key" data-k="5">5</button>
+        <button type="button" class="key" data-k="6">6</button>
+        <button type="button" class="key" data-k="7">7</button>
+        <button type="button" class="key" data-k="8">8</button>
+        <button type="button" class="key" data-k="9">9</button>
+        <button type="button" class="key" data-action="clear">CLR</button>
+        <button type="button" class="key" data-k="0">0</button>
+        <button type="button" class="key enter" data-action="enter">OK</button>
+      </div>
+      <div id="err"></div>
+    </section>
+
+    <!-- Phase 2 & 3: Stable Assemble & Wake Orchestrator -->
+    <section id="phase-dev" class="hidden" style="text-align: center;">
+      <h1 style="font-size:1.25rem;margin-bottom:0.25rem;">DevTest Code</h1>
+      <p style="font-size:0.85rem;color:var(--muted);margin-top:0;">Complete the sequence to assemble the session.</p>
+      <form id="dev-form" style="display:flex;flex-direction:column;gap:0.65rem;">
+        <div class="dev-slots">
+          <div class="dev-slot">
+            <label for="slot-1">Device</label>
+            <input id="slot-1" type="text" value="****" disabled />
+          </div>
+          <div class="dev-slot">
+            <label for="slot-2">User</label>
+            <input id="slot-2" type="password" inputmode="numeric" maxlength="4" autocomplete="one-time-code" data-lpignore="true" />
+          </div>
+          <div class="dev-slot">
+            <label for="slot-3">Authorization</label>
+            <input id="slot-3" type="password" inputmode="numeric" maxlength="4" autocomplete="one-time-code" data-lpignore="true" />
+          </div>
+          <div class="dev-slot">
+            <label for="slot-4">Interphase</label>
+            <input id="slot-4" type="password" inputmode="numeric" maxlength="4" autocomplete="one-time-code" data-lpignore="true" />
+          </div>
+        </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;width:100%;margin-top:0.25rem;text-align:left;">
+          <label style="font-size:0.65rem;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);">
+            Provider
+            <select id="llm-provider" style="width:100%;margin-top:0.2rem;padding:0.45rem;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.05);color:var(--text);">
+              <option value="openai">ChatGPT (OpenAI)</option>
+            </select>
+          </label>
+          <label style="font-size:0.65rem;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);">
+            Key Order
+            <input id="llm-order" type="password" inputmode="numeric" placeholder="0s ignored" autocomplete="one-time-code" data-lpignore="true" style="width:100%;box-sizing:border-box;margin-top:0.2rem;padding:0.45rem;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.05);color:var(--text);text-align:center;font-family:ui-monospace,monospace;" />
+          </label>
+        </div>
+        <button type="submit" class="tab" style="width:100%;margin-top:0.5rem;">Assemble &amp; Verify</button>
+      </form>
+      <button type="button" id="return-to-pin" class="return-pin">Return to PIN</button>
+      <div id="dev-err" style="color:#f87171;font-size:0.85rem;margin-top:0.6rem;"></div>
+    </section>
+
+    <section id="phase-wake" class="hidden" style="text-align: center;">
+      <h1 id="wake-title">Assembling...</h1>
+      <div id="face-ring" class="face-wrap building sleeping">
+        <img id="face-img" alt="" />
+      </div>
+      <ul class="steps">
+        <li id="step-oauth"><span>1. Google Drive OAuth</span><span>pending</span></li>
+        <li id="step-gate"><span>2. Route Gate &amp; Segments</span><span>pending</span></li>
+        <li id="step-face"><span>3. Face &amp; Working Memory</span><span>pending</span></li>
+        <li id="step-llm"><span>4. LLM Handshake</span><span>pending</span></li>
+      </ul>
+      <div id="wake-actions" class="actions hidden">
+        <a class="btn" href="./index.html">Open Work Table</a>
+        <button type="button" id="sleep-again" class="tab" style="flex:0;white-space:nowrap;">Lock / Sleep</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { fetchBlobObjectUrl, findFileByName, readJsonFile } from "./src/drive-adapter.mjs";
+    import { bootstrapWorkspace, createDriveTranslator } from "./src/drive-map.mjs";
+    import { createRouteGate } from "./src/route-gate.mjs";
+    import { applyEntityTheme } from "./src/entity-themes.mjs";
+    import { runLlmHandshake } from "./src/llm-handshake.mjs";
+    import { fetchFragmentsJson, assembleKeyFromFragments, pingOpenAI } from "./src/llm-fragments.mjs";
+
+    const CLIENT_ID = "807959856347-ankivdi6ql1du0o18u4vtpe137nom5h7.apps.googleusercontent.com";
+    let selectedEntity = "aida";
+    let theme = applyEntityTheme(selectedEntity);
+
+    const phaseUnlock = document.getElementById("phase-unlock");
+    const phaseWake = document.getElementById("phase-wake");
+    const wakeTitle = document.getElementById("wake-title");
+    const faceRing = document.getElementById("face-ring");
+    const faceImg = document.getElementById("face-img");
+    const wakeActions = document.getElementById("wake-actions");
+    const errEl = document.getElementById("err");
+
+    const setStep = (id, state, label) => {
+      const li = document.getElementById(id);
+      li.className = state;
+      li.lastElementChild.textContent = label;
+    };
+
+    document.querySelectorAll(".tab[data-entity]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedEntity = btn.dataset.entity;
+        document.querySelectorAll(".tab[data-entity]").forEach((b) => b.classList.toggle("active", b === btn));
+        theme = applyEntityTheme(selectedEntity);
+      });
+    });
+
+    // Single user gesture: Enter submits form -> triggers OAuth immediately
+    document.getElementById("pin-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+        if (selectedEntity !== "felicity") {
+          const ap = document.getElementById("aida-llm-provider");
+          const ao = document.getElementById("aida-llm-order");
+          window.__stagedLlmProvider = ap ? ap.value : "openai";
+          window.__stagedLlmOrder = ao ? ao.value.trim() : "";
+          if (ao) ao.value = "";
+        }
+      if (selectedEntity === "felicity" && !window.__devAssembledReady) {
+        const first = document.getElementById("pin-input").value.trim();
+        if (!first) return;
+        stagedStep1 = first;
+        document.getElementById("phase-pin")?.classList.add("hidden");
+        document.getElementById("phase-dev")?.classList.remove("hidden");
+        document.getElementById("slot-2")?.focus();
+        return;
+      }
+      const pin = document.getElementById("pin-input").value.trim();
+      if (!pin) return;
+      errEl.textContent = "";
+
+      phaseUnlock.classList.add("hidden");
+      phaseWake.classList.remove("hidden");
+      wakeTitle.textContent = theme.sleepingText;
+
+      const client = google.accounts.oauth2.initTokenClient({
+        client_id: CLIENT_ID,
+        scope: "https://www.googleapis.com/auth/drive",
+        callback: async (resp) => {
+          if (resp.error) {
+            setStep("step-oauth", "err", "denied");
+            wakeActions.classList.remove("hidden");
+            return;
+          }
+          const token = resp.access_token;
+          setStep("step-oauth", "done", "connected");
+
+          try {
+            const ctx = await bootstrapWorkspace(token);
+            const translator = createDriveTranslator({
+              accessToken: token,
+              mapFileId: ctx.mapFileId,
+              commonFolderId: ctx.common.id,
+            });
+
+            // Route Gate check
+            const cfgFile = await findFileByName(token, "route-config.json", ctx.common.id);
+            let cfg; if (!cfgFile) { const { sha256Hex } = await import("./src/route-gate.mjs"); const { writeJsonFile } = await import("./src/drive-adapter.mjs"); cfg = { aida: { step1Hash: await sha256Hex("1111") }, felicity: { step1Hash: await sha256Hex("1111"), step2Hash: await sha256Hex("2222"), step3Hash: await sha256Hex("3333") } }; await writeJsonFile(token, { name: "route-config.json", parentId: ctx.common.id, data: cfg }); } else { cfg = await readJsonFile(token, cfgFile.id); }
+            
+            const gate = createRouteGate(cfg);
+            const gateRes = selectedEntity === "aida"
+              ? await gate.verifyAida(pin)
+              : await gate.verifyFelicityStep(pin);
+
+            if (!gateRes.ok) {
+              setStep("step-gate", "err", "invalid PIN");
+              wakeTitle.textContent = "Locked";
+              wakeActions.classList.remove("hidden");
+              return;
+            }
+            setStep("step-gate", "done", "verified");
+
+            // Load bound portrait from Drive
+            const entry = await translator.resolve(selectedEntity, "faces.calm");
+            faceImg.src = await fetchBlobObjectUrl(token, entry.fileId, entry.mime);
+            setStep("step-face", "done", "loaded");
+
+            // LLM handshake slot (ready to wire to host-bridge / providers)
+            const hasAllDevSegments =
+              selectedEntity === "felicity" &&
+              Array.isArray(window.__stagedDevSegments) &&
+              window.__stagedDevSegments.length === 3 &&
+              window.__stagedDevSegments.every((s) => typeof s === "string" && s.length === 4);
+            const handshakeGateState = hasAllDevSegments
+              ? { ...gateRes.state, llmAssembled: true }
+              : gateRes.state;
+            let llm = await runLlmHandshake({ entity: selectedEntity, token, gateState: handshakeGateState });
+            console.info("[Step 4]", { hasAllDevSegments, hasOrder: Boolean(window.__stagedLlmOrder), provider: window.__stagedLlmProvider });
+            if (window.__stagedLlmOrder) {
+              try {
+                const frags = await fetchFragmentsJson({ token, provider: window.__stagedLlmProvider || "openai" });
+                const assembled = assembleKeyFromFragments(frags, window.__stagedLlmOrder);
+                await pingOpenAI(assembled.apiKey);
+                window.__activeLlmKey = assembled.apiKey;
+                window.__activeLlmProvider = assembled.provider;
+                console.info("[Step 4] OK", assembled.provider); llm = { ok: true, status: `connected (${assembled.provider})`, detail: `connected (${assembled.provider})`, label: `connected (${assembled.provider})` };
+              } catch (err) {
+                window.__activeLlmKey = null;
+                console.error("[Step 4] FAIL", err); llm = { ok: false, status: err.message || "assembly failed", detail: err.message || "assembly failed", label: err.message || "assembly failed" };
+              } finally {
+                window.__stagedLlmOrder = "";
+                const orderEl = document.getElementById("llm-order");
+                if (orderEl) orderEl.value = "";
+              }
+            }
+            window.__stagedDevSegments = null;
+            setStep("step-llm", llm.ok ? "done" : "err", llm.detail);
+            faceRing.classList.remove("building", "sleeping");
+            faceRing.classList.add("awake");
+            wakeTitle.textContent = theme.awakeText;
+            wakeActions.classList.remove("hidden");
+          } catch (err) {
+            setStep("step-gate", "err", err.message);
+            wakeActions.classList.remove("hidden");
+          }
+        },
+      });
+      client.requestAccessToken({ prompt: "" });
+    });
+
+    const pinInputEl = document.getElementById("pin-input");
+    let activeInput = pinInputEl;
+    ["pin-input", "slot-2", "slot-3", "slot-4"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("focus", (ev) => {
+        activeInput = ev.target;
+      });
+    });
+
+    document.getElementById("keypad")?.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button");
+      if (!btn || !activeInput) return;
+      if (btn.dataset.k) {
+        const max = activeInput.maxLength > 0 ? activeInput.maxLength : 12;
+        if (activeInput.value.length < max) {
+          activeInput.value += btn.dataset.k;
+          activeInput.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        activeInput.focus();
+      } else if (btn.dataset.action === "clear") {
+        activeInput.value = "";
+        activeInput.focus();
+      } else if (btn.dataset.action === "enter") {
+        const devVisible = !document.getElementById("phase-dev")?.classList.contains("hidden");
+        document.getElementById(devVisible ? "dev-form" : "pin-form")?.requestSubmit();
+      }
+    });
+
+    // DevTest 4-slot zero-stripping segment assembler (in-memory only)
+    let stagedStep1 = "";
+    function parseDevStream(s1, s2, s3, s4) {
+      const clean = [s1, s2, s3, s4].join("").replace(/0/g, "");
+      return [clean.slice(0, 4), clean.slice(4, 8), clean.slice(8, 12)];
+    }
+
+    document.getElementById("dev-form")?.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const s2 = document.getElementById("slot-2")?.value || "";
+      const s3 = document.getElementById("slot-3")?.value || "";
+      const s4 = document.getElementById("slot-4")?.value || "";
+      const [seg1, seg2, seg3] = parseDevStream(stagedStep1, s2, s3, s4);
+      const devErr = document.getElementById("dev-err");
+      if (!seg1 || !seg2 || !seg3) {
+        if (devErr) devErr.textContent = "Need 12 non-zero digits across the sequence.";
+        return;
+      }
+      if (devErr) devErr.textContent = "";
+      window.__stagedDevSegments = [seg1, seg2, seg3];
+      window.__stagedLlmProvider = document.getElementById("llm-provider")?.value || "openai";
+      window.__stagedLlmOrder = document.getElementById("llm-order")?.value || "";
+      window.__devAssembledReady = true;
+      document.getElementById("pin-input").value = seg1;
+      document.getElementById("phase-dev")?.classList.add("hidden");
+      document.getElementById("pin-form")?.requestSubmit();
+      setTimeout(() => { window.__devAssembledReady = false; }, 1000);
+    });
+
+    document.getElementById("return-to-pin")?.addEventListener("click", () => {
+      stagedStep1 = "";
+      ["slot-2", "slot-3", "slot-4"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      const err = document.getElementById("dev-err");
+      if (err) err.textContent = "";
+      document.getElementById("phase-dev")?.classList.add("hidden");
+      document.getElementById("phase-pin")?.classList.remove("hidden");
+    });
+
+    // Auto-advance between editable dev slots + backspace back
+    ["slot-2", "slot-3", "slot-4"].forEach((id, idx, arr) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("input", () => {
+        if (el.value.length === 4 && idx < arr.length - 1) {
+          document.getElementById(arr[idx + 1])?.focus();
+        }
+      });
+      el.addEventListener("keydown", (ev) => {
+        if (ev.key === "Backspace" && !el.value && idx > 0) {
+          document.getElementById(arr[idx - 1])?.focus();
+        }
+      });
+    });
+
+    document.getElementById("sleep-again").addEventListener("click", () => {
+      window.__stagedDevSegments = null;
+      window.__activeLlmKey = null;
+      window.__stagedLlmOrder = '';
+      document.getElementById("pin-input").value = "";
+      phaseWake.classList.add("hidden");
+      phaseUnlock.classList.remove("hidden");
+      wakeActions.classList.add("hidden");
+      faceRing.classList.add("building", "sleeping");
+      faceRing.classList.remove("awake");
+      ["step-oauth", "step-gate", "step-face", "step-llm"].forEach((id) => setStep(id, "", "pending"));
+    });
+  </script>
+</body>
+</html>

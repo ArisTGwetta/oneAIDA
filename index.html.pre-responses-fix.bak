@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>oneAIDA — Many Rooms Work Table</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --bg: #0c1017;
+      --panel: #141a24;
+      --panel-2: #1c2432;
+      --line: rgba(255,255,255,0.12);
+      --text: #eef2f7;
+      --muted: #9aa7b8;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; height: 100%; background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    .app { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; overflow: hidden; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem;
+      padding: 0.55rem 0.85rem; background: var(--panel); border-bottom: 1px solid var(--line);
+    }
+    header.anim-lock .chrome-optional { opacity: 0; pointer-events: none; }
+    .title { font-weight: 700; margin-right: 0.25rem; }
+    .pill {
+      font-size: 0.76rem; padding: 0.2rem 0.55rem; border-radius: 999px;
+      background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
+    }
+    .pill.ok { color: #86efac; border-color: rgba(134,239,172,0.35); }
+    .pill.temp { color: #fde68a; border-color: rgba(253,230,138,0.45); }
+    button, select, input, textarea {
+      background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--line); border-radius: 6px; padding: 0.36rem 0.58rem; font: inherit;
+    }
+    button { cursor: pointer; }
+    button.active { border-color: var(--accent); color: var(--accent); }
+    button.danger { background: #b91c1c; border-color: #ef4444; color: #fff; }
+
+    .workspace { display: flex; min-height: 0; overflow: hidden; }
+    .stage {
+      flex: 1 1 auto; min-width: 240px;
+      display: grid; grid-template-rows: auto 1fr auto;
+      gap: 0.6rem; padding: 0.75rem; overflow: hidden;
+    }
+    .portrait-card {
+      display: flex; align-items: center; gap: 0.85rem;
+      padding: 0.6rem 0.8rem; border-radius: 12px;
+      background: var(--panel); border: 1px solid var(--line);
+    }
+    .portrait-wrap {
+      position: relative; width: 76px; height: 76px; border-radius: 12px;
+      overflow: hidden; border: 2px solid var(--accent); flex-shrink: 0; background: #07090d;
+    }
+    .portrait-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .portrait-badge {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      font-size: 0.68rem; text-align: center; padding: 0.1rem 0.2rem;
+      background: rgba(0,0,0,0.72); color: #fff;
+    }
+
+    .chat-log {
+      overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem;
+      padding: 0.7rem; border-radius: 12px; background: var(--panel); border: 1px solid var(--line);
+    }
+    .msg {
+      padding: 0.55rem 0.75rem; border-radius: 10px; max-width: 82%;
+      white-space: pre-wrap; border: 1px solid var(--line);
+    }
+    .msg.user { align-self: flex-end; background: #1c3554; }
+    .msg.assistant { align-self: flex-start; background: var(--panel-2); }
+    body[data-mode="temporary"] .msg { border-style: dashed; border-width: 1.5px; }
+    body[data-mode="temporary"] .msg.user { background: rgba(28, 53, 84, 0.45); }
+    body[data-mode="temporary"] .msg.assistant { background: rgba(28, 36, 50, 0.55); }
+
+    .gate-banner {
+      display: none; align-items: center; flex-wrap: wrap; gap: 0.45rem;
+      padding: 0.55rem 0.75rem; border-radius: 10px;
+      background: rgba(120, 53, 15, 0.35); border: 1px dashed #fbbf24; font-size: 0.85rem;
+    }
+    .gate-banner.open { display: flex; }
+
+    .composer-wrap { display: flex; flex-direction: column; gap: 0.4rem; }
+    .mode-strip { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; font-size: 0.82rem; }
+    .chat-form { display: flex; gap: 0.45rem; }
+    .chat-form input { flex: 1; }
+    body[data-mode="temporary"] .chat-form input { border-style: dashed; border-color: #fbbf24; }
+
+    /* Reflowing right tray (collapsed by default) */
+    .tray {
+      flex: 0 0 0px; width: 0px; overflow: hidden;
+      display: flex; flex-direction: column;
+      background: var(--panel); border-left: 0 solid var(--line);
+      transition: flex-basis 0.18s ease, width 0.18s ease;
+    }
+    .tray.open { border-left-width: 1px; }
+    .tray.w-0   { flex: 0 0 0px; width: 0px; border-left-width: 0; }
+    .tray.w-25  { flex: 0 0 25vw; width: 25vw; }
+    .tray.w-50  { flex: 0 0 50vw; width: 50vw; }
+    .tray.w-75  { flex: 0 0 75vw; width: 75vw; }
+    .tray.w-100 { flex: 0 0 100vw; width: 100vw; }
+    .tray-head {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem;
+      padding: 0.5rem 0.65rem; border-bottom: 1px solid var(--line);
+    }
+    .tray-body { flex: 1; overflow: auto; padding: 0.7rem; }
+    .card {
+      display: flex; justify-content: space-between; align-items: center; gap: 0.6rem;
+      padding: 0.55rem 0.65rem; border-radius: 8px; background: var(--panel-2);
+      border: 1px solid var(--line); margin-bottom: 0.45rem;
+    }
+
+    /* Bottom dev drawer (collapsed by default) */
+    .drawer { background: var(--panel); border-top: 1px solid var(--line); }
+    .drawer-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem;
+      padding: 0.42rem 0.75rem;
+    }
+    .drawer-body { display: none; padding: 0.6rem 0.75rem; max-height: 32vh; overflow: auto; border-top: 1px solid var(--line); }
+    .drawer.open .drawer-body { display: block; }
+    pre {
+      margin: 0; padding: 0.55rem; border-radius: 8px; background: var(--bg);
+      border: 1px solid var(--line); font-size: 0.77rem; white-space: pre-wrap; word-break: break-word;
+    }
+
+    body[data-entity="felicity"] { --accent: #ef4444; }
+  </style>
+</head>
+<body data-entity="aida" data-mode="permanent">
+  <div class="app">
+    <header id="top-header">
+      <span class="title">oneAIDA</span>
+      <button type="button" id="btn-projects">Project Menu</button>
+      <button type="button" id="btn-tools">Tools Menu</button>
+      <button type="button" id="btn-sleep" class="danger">Sleep</button>
+      <button type="button" id="btn-pin">Back to PIN</button>
+      <span id="pill-key" class="pill chrome-optional" style="margin-left:auto;">RAM Key: none</span>
+      <span id="pill-mode" class="pill chrome-optional">Permanent</span>
+    </header>
+
+    <div class="workspace">
+      <main class="stage">
+        <section class="portrait-card">
+          <div class="portrait-wrap">
+            <img id="face-img" alt="Entity portrait" />
+            <div id="face-cue" class="portrait-badge">neutral</div>
+          </div>
+          <div>
+            <div id="face-title" style="font-weight:700;">AIDA</div>
+            <div id="face-meta" style="font-size:0.82rem;color:var(--muted);">Room: Main Desk · Asset repo: isolated</div>
+          </div>
+        </section>
+
+        <section id="chat-log" class="chat-log"></section>
+
+        <section class="composer-wrap">
+          <div id="gate-banner" class="gate-banner">
+            <span id="gate-text">Just checking—are we still in a temporary conversation? Oldest turns will be let go and not logged.</span>
+            <button type="button" id="gate-let-go">Let Go</button>
+            <button type="button" id="gate-promote">Promote to Permanent</button>
+            <button type="button" id="gate-hold">Hold</button>
+          </div>
+          <div class="mode-strip">
+            <button type="button" id="mode-permanent" class="active">Permanent</button>
+            <button type="button" id="mode-temporary">Temporary</button>
+            <span id="mode-note" class="pill">Logged & eligible for Sleep hand-off</span>
+          </div>
+          <form id="chat-form" class="chat-form">
+            <input id="chat-input" type="text" placeholder="Talk to AIDA (or ask what she can do / show something)..." required />
+            <button type="submit">Send</button>
+          </form>
+        </section>
+      </main>
+
+      <aside id="right-tray" class="tray w-0">
+        <div class="tray-head">
+          <strong id="tray-title" style="font-size:0.88rem;">Tray</strong>
+          <span style="margin-left:auto;display:flex;gap:0.2rem;">
+            <button type="button" class="snap-btn active" data-w="w-0">0</button>
+            <button type="button" class="snap-btn" data-w="w-25">1/4</button>
+            <button type="button" class="snap-btn" data-w="w-50">1/2</button>
+            <button type="button" class="snap-btn" data-w="w-75">3/4</button>
+            <button type="button" class="snap-btn" data-w="w-100">Full</button>
+          </span>
+        </div>
+        <div id="tray-body" class="tray-body"></div>
+      </aside>
+    </div>
+
+    <section id="dev-drawer" class="drawer">
+      <div class="drawer-bar">
+        <button type="button" class="dtab active" data-tab="flow">Context Flow</button>
+        <button type="button" class="dtab" data-tab="in">Sleep → Awake</button>
+        <button type="button" class="dtab" data-tab="out">Awake → Sleep</button>
+        <button type="button" class="dtab" data-tab="prompt">Prompt</button>
+        <button type="button" class="dtab" data-tab="reconnect">LLM Reconnect</button>
+        <span style="margin-left:auto;display:flex;gap:0.35rem;">
+          <button type="button" id="btn-copy-all">Copy All</button>
+          <button type="button" id="btn-save-all">Save All (.json)</button>
+          <button type="button" id="btn-drawer-toggle">Dev Drawer</button>
+        </span>
+      </div>
+      <div id="drawer-body" class="drawer-body"></div>
+    </section>
+  </div>
+
+  <script type="module">
+    let runLlmHandshake = null;
+    try {
+      ({ runLlmHandshake } = await import("./src/llm-handshake.mjs"));
+    } catch {
+      runLlmHandshake = null;
+    }
+
+    // Inherit RAM session state from entry/wake opener when same-origin
+    if (window.opener && window.opener !== window) {
+      try {
+        if (!window.__activeLlmKey && window.opener.__activeLlmKey) {
+          window.__activeLlmKey = window.opener.__activeLlmKey;
+        }
+        if (window.opener.__activeLlmProvider) {
+          window.__activeLlmProvider = window.opener.__activeLlmProvider;
+        }
+        if (window.opener.__selectedEntity) {
+          window.__selectedEntity = window.opener.__selectedEntity;
+        }
+        if (window.opener.__activeFaceUrl) {
+          window.__activeFaceUrl = window.opener.__activeFaceUrl;
+        }
+      } catch {
+        // Cross-origin opener guard
+      }
+    }
+
+    // Accept one-shot RAM handoff from entry.html (same-origin only, never persisted)
+    window.addEventListener("message", (event) => {
+      if (event.origin !== window.location.origin) return;
+      const msg = event.data;
+      if (!msg || msg.type !== "ONEAIDA_HANDOFF") return;
+      if (msg.entity) window.__selectedEntity = msg.entity;
+      if (msg.driveToken) window.__driveAccessToken = msg.driveToken;
+      if (msg.activeLlmKey) window.__activeLlmKey = msg.activeLlmKey;
+      if (msg.provider) window.__activeLlmProvider = msg.provider;
+      if (msg.faceUrl) window.__activeFaceUrl = msg.faceUrl;
+      if (typeof applyModeUI === "function") {
+        state.entity = window.__selectedEntity === "felicity" ? "felicity" : "aida";
+        applyModeUI();
+      }
+    });
+    if (window.opener && window.opener !== window) {
+      try {
+        window.opener.postMessage({ type: "ONEAIDA_READY" }, window.location.origin);
+      } catch {}
+    }
+    const deviceKind = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ? "phone" : "desktop";
+
+    const ASSET_REPOS = {
+      aida: {
+        baseFallback: window.__activeFaceUrl || "./assets/aida.png",
+        staticOnly: false,
+        faces: {
+          neutral: window.__activeFaceUrl || "./assets/portraits/neutral1.png",
+          happy: "./assets/portraits/happy1.png",
+          curious: "./assets/portraits/curious.png",
+          focused: "./assets/portraits/focused1.png",
+          calm: "./assets/portraits/calm1.png"
+        }
+      },
+      felicity: {
+        baseFallback: "./assets/felicity.png",
+        staticOnly: true,
+        faces: {}
+      }
+    };
+
+    const PROJECTS = [
+      { id: "main-desk", label: "Main Desk", status: "current", device: "any", entities: ["aida", "felicity"], whenToUse: "Everyday home workspace." },
+      { id: "rpg-table", label: "RPG Table", status: "current", device: "any", entities: ["aida", "felicity"], whenToUse: "Campaigns, dice rolls, and character notes." },
+      { id: "knime-lab", label: "KNIME Lab", status: "current", device: "desktop", entities: ["aida"], whenToUse: "Desktop-only pipeline runs." },
+      { id: "archive-v1", label: "Archive v1", status: "retired", device: "any", entities: ["aida", "felicity"], whenToUse: "Retired reference room." }
+    ];
+
+    const TOOLS = [
+      { id: "glasses", label: "Glasses", status: "current", device: "any", entities: ["aida", "felicity"], width: "w-100", whenToUse: "Inspect something shown or framed." },
+      { id: "calculator", label: "Calculator", status: "current", device: "any", entities: ["aida", "felicity"], width: "w-25", whenToUse: "Exact arithmetic." },
+      { id: "snail", label: "Snail", status: "current", device: "any", entities: ["aida", "felicity"], width: "w-50", whenToUse: "Slow, careful verification." },
+      { id: "rpg", label: "RPG Sheet", status: "current", device: "any", entities: ["aida", "felicity"], width: "w-75", whenToUse: "HP, inventory, and dice rolls." },
+      { id: "sms", label: "Send SMS", status: "current", device: "phone", entities: ["aida", "felicity"], width: "w-25", whenToUse: "Phone-only text message." },
+      { id: "knime", label: "KNIME Runner", status: "current", device: "desktop", entities: ["aida"], width: "w-50", whenToUse: "Desktop-only KNIME workflow." }
+    ];
+
+    const state = {
+      entity: window.__selectedEntity === "felicity" ? "felicity" : "aida",
+      mode: "permanent",
+      model: "gpt-4.1-mini",
+      project: PROJECTS[0],
+      trayMode: "tools",
+      activeToolId: null,
+      query: "",
+      showRetired: false,
+      cue: "neutral",
+      holdRollOnce: false,
+      pendingRollTurns: [],
+      turns: [],
+      recent: [],
+      shortMem: [],
+      longMem: [],
+      evolutionLog: [],
+      sleepToAwake: { source: "cold-start-or-base", loadedAt: new Date().toISOString() },
+      awakeToSleep: null,
+      lastPrompt: "",
+      drawerTab: "flow"
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function resolveFace(cue) {
+      const repo = ASSET_REPOS[state.entity] || ASSET_REPOS.aida;
+      if (repo.staticOnly) return repo.baseFallback;
+      return repo.faces[cue] || repo.baseFallback;
+    }
+
+    function setCue(cue) {
+      state.cue = cue;
+      const img = $("face-img");
+      const nextSrc = resolveFace(cue);
+      img.classList.add("fading");
+      img.onerror = () => {
+        img.onerror = null;
+        if (window.__activeFaceUrl && img.src !== window.__activeFaceUrl) {
+          img.src = window.__activeFaceUrl;
+        } else {
+          img.style.opacity = "0.25";
+        }
+        img.classList.remove("fading");
+      };
+      img.onload = () => img.classList.remove("fading");
+      img.src = nextSrc;
+      $("face-cue").textContent = ASSET_REPOS[state.entity].staticOnly ? "base" : cue;
+    }
+
+    function setTrayWidth(w) {
+      const tray = $("right-tray");
+      tray.className = `tray ${w} ${w === "w-0" ? "" : "open"}`;
+      document.querySelectorAll(".snap-btn").forEach((b) => b.classList.toggle("active", b.dataset.w === w));
+    }
+
+    function available(list) {
+      return list.filter((item) =>
+        (!item.entities || item.entities.includes(state.entity)) &&
+        (!item.device || item.device === "any" || item.device === deviceKind) &&
+        (state.showRetired ? true : item.status === "current")
+      );
+    }
+
+    function appendMsg(role, text) {
+      const el = document.createElement("div");
+      el.className = `msg ${role}`;
+      el.textContent = text;
+      $("chat-log").appendChild(el);
+      $("chat-log").scrollTop = $("chat-log").scrollHeight;
+    }
+
+    function applyModeUI() {
+      document.body.dataset.entity = state.entity;
+      document.body.dataset.mode = state.mode;
+      $("mode-permanent").classList.toggle("active", state.mode === "permanent");
+      $("mode-temporary").classList.toggle("active", state.mode === "temporary");
+      $("pill-mode").textContent = state.mode === "permanent" ? "Permanent" : "Temporary — not logged";
+      $("pill-mode").className = state.mode === "permanent" ? "pill chrome-optional" : "pill temp chrome-optional";
+      $("mode-note").textContent = state.mode === "permanent"
+        ? "Logged & eligible for Sleep hand-off"
+        : "Dashed bubbles · no Drive turn log · no Sleep hand-off";
+      $("face-title").textContent = state.entity === "felicity" ? "Felicity (DevTest)" : "AIDA";
+      $("face-meta").textContent = `Room: ${state.project.label} · Device: ${deviceKind}`;
+      const hasKey = Boolean(window.__activeLlmKey);
+      $("pill-key").textContent = hasKey ? `RAM Key: ${window.__activeLlmProvider || "openai"} (${state.model})` : "RAM Key: none";
+      $("pill-key").className = hasKey ? "pill ok chrome-optional" : "pill chrome-optional";
+      setCue(state.cue);
+    }
+
+    async function reconnectInRam({ model, order, directKey }) {
+      state.model = model || state.model;
+      if (directKey) {
+        window.__activeLlmKey = directKey;
+        window.__activeLlmProvider = window.__activeLlmProvider || "openai";
+        return { ok: true, mode: "direct-key" };
+      }
+      if (order) {
+        window.__stagedLlmOrder = order;
+      }
+      const driveToken = window.__driveAccessToken || window.opener?.__driveAccessToken || "";
+      if (typeof runLlmHandshake === "function") {
+        const result = await runLlmHandshake({
+          entity: state.entity,
+          token: driveToken,
+          gateState: { llmAssembled: Boolean(window.__activeLlmKey) },
+          model: state.model
+        });
+        if (window.__activeLlmKey) {
+          return { ok: true, mode: result?.mode || "live" };
+        }
+        if (result?.ok) {
+          return {
+            ok: false,
+            reason: `Handshake ${result.mode}: ${result.detail}. Key Order staged in RAM—paste your session key to call OpenAI from this tab, or reopen from entry.html.`
+          };
+        }
+        return { ok: false, reason: `Handshake ${result?.mode || "failed"}: ${result?.detail || "unknown"}.` };
+      }
+      return { ok: false, reason: "Paste a session key in RAM to call OpenAI from this tab." };
+    }
+
+    function rollMemory(line, userText, assistantText) {
+      state.turns.push(line);
+      let rolled = false;
+      let outgoing = [];
+      if (state.turns.length > 4) {
+        outgoing = [state.turns.shift()];
+        rolled = true;
+      }
+
+      if (rolled && state.mode === "temporary" && !state.holdRollOnce) {
+        state.pendingRollTurns.push(...outgoing);
+        $("gate-banner").classList.add("open");
+        return;
+      }
+      state.holdRollOnce = false;
+
+      if (rolled) {
+        state.recent.push(...outgoing);
+        if (state.recent.length > 4) state.shortMem.push(`Story: ${state.recent.splice(0, 2).join(" / ")}`);
+        if (state.shortMem.length > 3) state.longMem.push(`Enduring: ${state.shortMem.shift()}`);
+      }
+
+      if (state.mode === "permanent") {
+        state.evolutionLog.push({
+          at: new Date().toISOString(),
+          project: state.project.id,
+          user: userText,
+          assistant: assistantText,
+          layers: {
+            turns: state.turns.length,
+            recent: state.recent.length,
+            short: state.shortMem.length,
+            long: state.longMem.length
+          }
+        });
+      }
+    }
+
+    function renderTray() {
+      const q = state.query.trim().toLowerCase();
+      const body = $("tray-body");
+      if (state.trayMode === "projects") {
+        $("tray-title").textContent = "Project Menu";
+        const items = available(PROJECTS).filter((p) => !q || p.label.toLowerCase().includes(q) || p.whenToUse.toLowerCase().includes(q));
+        body.innerHTML = `
+          <div style="display:flex;gap:0.35rem;margin-bottom:0.5rem;">
+            <input id="tray-q" placeholder="Search projects..." value="${state.query}" style="flex:1;" />
+            <label class="pill"><input id="tray-ret" type="checkbox" ${state.showRetired ? "checked" : ""} /> Retired</label>
+          </div>
+          ${items.map((p) => `<div class="card"><div><strong>${p.label}</strong><div style="font-size:0.78rem;color:var(--muted);">${p.whenToUse}</div></div><button data-pid="${p.id}">Open</button></div>`).join("")}
+        `;
+        $("tray-q").oninput = (e) => { state.query = e.target.value; renderTray(); };
+        $("tray-ret").onchange = (e) => { state.showRetired = e.target.checked; renderTray(); };
+        body.querySelectorAll("[data-pid]").forEach((b) => {
+          b.onclick = () => {
+            state.project = PROJECTS.find((x) => x.id === b.dataset.pid) || state.project;
+            applyModeUI();
+            renderTray();
+          };
+        });
+        return;
+      }
+
+      if (state.trayMode === "tools") {
+        $("tray-title").textContent = "Tools Menu";
+        const items = available(TOOLS).filter((t) => !q || t.label.toLowerCase().includes(q) || t.whenToUse.toLowerCase().includes(q));
+        body.innerHTML = `
+          <div style="display:flex;gap:0.35rem;margin-bottom:0.5rem;">
+            <input id="tray-q" placeholder="Search tools..." value="${state.query}" style="flex:1;" />
+            <label class="pill"><input id="tray-ret" type="checkbox" ${state.showRetired ? "checked" : ""} /> Retired</label>
+          </div>
+          ${items.map((t) => `<div class="card"><div><strong>${t.label}</strong> <span class="pill">${t.width}</span><div style="font-size:0.78rem;color:var(--muted);">${t.whenToUse}</div></div><button data-tid="${t.id}">Load</button></div>`).join("")}
+        `;
+        $("tray-q").oninput = (e) => { state.query = e.target.value; renderTray(); };
+        $("tray-ret").onchange = (e) => { state.showRetired = e.target.checked; renderTray(); };
+        body.querySelectorAll("[data-tid]").forEach((b) => {
+          b.onclick = () => {
+            const tool = TOOLS.find((x) => x.id === b.dataset.tid);
+            if (!tool) return;
+            state.trayMode = "active-tool";
+            state.activeToolId = tool.id;
+            setTrayWidth(tool.width);
+            renderTray();
+          };
+        });
+        return;
+      }
+
+      const tool = TOOLS.find((x) => x.id === state.activeToolId);
+      $("tray-title").textContent = tool ? tool.label : "Tool";
+      body.innerHTML = `<pre>${JSON.stringify({ tool, room: state.project.id, status: "ready" }, null, 2)}</pre>`;
+    }
+
+    function renderDrawer() {
+      const body = $("drawer-body");
+      if (state.drawerTab === "flow") {
+        body.innerHTML = `<pre>${JSON.stringify({ turns: state.turns, recent: state.recent, shortMem: state.shortMem, longMem: state.longMem, evolutionLog: state.evolutionLog }, null, 2)}</pre>`;
+      } else if (state.drawerTab === "in") {
+        body.innerHTML = `<pre>${JSON.stringify(state.sleepToAwake, null, 2)}</pre>`;
+      } else if (state.drawerTab === "out") {
+        body.innerHTML = `<pre>${JSON.stringify(state.awakeToSleep ?? { skipped: state.mode === "temporary" }, null, 2)}</pre>`;
+      } else if (state.drawerTab === "prompt") {
+        body.innerHTML = `<pre>${state.lastPrompt || "(no prompt assembled yet)"}</pre>`;
+      } else {
+        body.innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">
+            <select id="rec-model"><option value="gpt-4.1-mini">gpt-4.1-mini</option><option value="gpt-4.1">gpt-4.1</option></select>
+            <input id="rec-order" type="password" autocomplete="one-time-code" data-lpignore="true" placeholder="Key Order (RAM only)" />
+            <input id="rec-key" type="password" autocomplete="one-time-code" data-lpignore="true" placeholder="Session key (RAM only)" />
+            <button id="rec-go" type="button">Reconnect</button>
+          </div>
+        `;
+        $("rec-model").value = state.model;
+        $("rec-go").onclick = async () => {
+          const res = await reconnectInRam({
+            model: $("rec-model").value,
+            order: $("rec-order").value.trim(),
+            directKey: $("rec-key").value.trim()
+          });
+          $("rec-key").value = "";
+          $("rec-order").value = "";
+          applyModeUI();
+          appendMsg("assistant", res.ok ? `Reconnected in RAM (${state.model} via ${res.mode}).` : res.reason);
+        };
+      }
+    }
+
+    function exportSnapshot() {
+      return {
+        exportedAt: new Date().toISOString(),
+        entity: state.entity,
+        mode: state.mode,
+        project: state.project.id,
+        device: deviceKind,
+        sleepToAwake: state.sleepToAwake,
+        awakeToSleep: state.mode === "temporary" ? null : state.awakeToSleep,
+        memory: state.mode === "temporary"
+          ? { ephemeralNote: "Temporary mode does not export logged turns." }
+          : { turns: state.turns, recent: state.recent, shortMem: state.shortMem, longMem: state.longMem, evolutionLog: state.evolutionLog },
+        lastPrompt: state.lastPrompt
+      };
+    }
+
+    $("btn-projects").onclick = () => { state.trayMode = "projects"; state.query = ""; setTrayWidth("w-50"); renderTray(); };
+    $("btn-tools").onclick = () => { state.trayMode = "tools"; state.query = ""; setTrayWidth("w-50"); renderTray(); };
+    $("btn-sleep").onclick = () => {
+      state.awakeToSleep = state.mode === "temporary"
+        ? null
+        : { at: new Date().toISOString(), entity: state.entity, project: state.project.id, longMem: state.longMem, shortMem: state.shortMem };
+      window.__activeLlmKey = null;
+      applyModeUI();
+      renderDrawer();
+      appendMsg("assistant", state.mode === "temporary" ? "Temporary session ended (nothing logged to Sleep)." : "Sleep hand-off staged; RAM key cleared.");
+    };
+    $("btn-pin").onclick = () => { window.__activeLlmKey = null; window.location.href = "./entry.html"; };
+
+    document.querySelectorAll(".snap-btn").forEach((b) => { b.onclick = () => setTrayWidth(b.dataset.w); });
+    document.querySelectorAll(".dtab").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll(".dtab").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        state.drawerTab = b.dataset.tab;
+        $("dev-drawer").classList.add("open");
+        renderDrawer();
+      };
+    });
+    $("btn-drawer-toggle").onclick = () => { $("dev-drawer").classList.toggle("open"); renderDrawer(); };
+
+    $("mode-permanent").onclick = () => { state.mode = "permanent"; applyModeUI(); };
+    $("mode-temporary").onclick = () => { state.mode = "temporary"; applyModeUI(); };
+
+    $("gate-let-go").onclick = () => { state.pendingRollTurns = []; $("gate-banner").classList.remove("open"); };
+    $("gate-promote").onclick = () => {
+      state.mode = "permanent";
+      state.recent.push(...state.pendingRollTurns);
+      state.pendingRollTurns = [];
+      $("gate-banner").classList.remove("open");
+      applyModeUI();
+      renderDrawer();
+    };
+    $("gate-hold").onclick = () => { state.holdRollOnce = true; $("gate-banner").classList.remove("open"); };
+
+    $("btn-copy-all").onclick = async () => { await navigator.clipboard?.writeText(JSON.stringify(exportSnapshot(), null, 2)); };
+    $("btn-save-all").onclick = () => {
+      const blob = new Blob([JSON.stringify(exportSnapshot(), null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `oneaida-${state.entity}-${state.mode}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    $("chat-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const text = $("chat-input").value.trim();
+      if (!text) return;
+      $("chat-input").value = "";
+      appendMsg("user", text);
+
+      const lower = text.toLowerCase();
+      let reply = "";
+      if (lower.includes("show") || lower.includes("glasses")) {
+        setCue("curious");
+        state.trayMode = "active-tool";
+        state.activeToolId = "glasses";
+        setTrayWidth("w-100");
+        renderTray();
+        reply = "Let me get my glasses...";
+      } else if (window.__activeLlmKey) {
+        const res = await fetch("https://api.openai.com/v1/responses", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${window.__activeLlmKey}` },
+          body: JSON.stringify({ model: state.model, input: text })
+        });
+        const data = await res.json();
+        reply = data.output_text || data.error?.message || "No text returned.";
+        setCue("happy");
+      } else {
+        reply = "No RAM key active yet. Use LLM Reconnect in the dev drawer, or ask to use Glasses to test the tray.";
+        setCue("neutral");
+      }
+
+      appendMsg("assistant", reply);
+      state.lastPrompt = `[${state.entity}/${state.project.id}/${state.mode}] ${text}`;
+      rollMemory(`U: ${text} | A: ${reply.slice(0, 80)}`, text, reply);
+      renderDrawer();
+    };
+
+    const hdr = $("top-header");
+    hdr.classList.add("anim-lock");
+    setTimeout(() => hdr.classList.remove("anim-lock"), 1200);
+
+    applyModeUI();
+    renderTray();
+    renderDrawer();
+  </script>
+</body>
+</html>
