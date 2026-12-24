@@ -176,10 +176,15 @@
         <button type="button" class="tab" data-entity="felicity">DevTest</button>
       </div>
 
-      <form id="pin-form">
+      <form id="pin-form" style="display:flex;flex-direction:column;gap:0.65rem;">
         <input id="pin-input" type="password" inputmode="numeric" placeholder="PIN" autocomplete="one-time-code" data-lpignore="true" required />
-
-      </form>
+          <div id="aida-llm-row" style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;width:100%;text-align:left;">
+            <select id="aida-llm-provider" aria-label="LLM Provider" style="padding:0.45rem;border-radius:6px;">
+              <option value="openai">openai</option>
+            </select>
+            <input id="aida-llm-order" type="password" inputmode="numeric" autocomplete="one-time-code" data-lpignore="true" placeholder="Key Order" style="padding:0.45rem;border-radius:6px;" />
+          </div>
+        </form>
       <div class="keypad" id="keypad" aria-label="PIN keypad">
         <button type="button" class="key" data-k="1">1</button>
         <button type="button" class="key" data-k="2">2</button>
@@ -293,6 +298,13 @@
     // Single user gesture: Enter submits form -> triggers OAuth immediately
     document.getElementById("pin-form").addEventListener("submit", (e) => {
       e.preventDefault();
+        if (selectedEntity !== "felicity") {
+          const ap = document.getElementById("aida-llm-provider");
+          const ao = document.getElementById("aida-llm-order");
+          window.__stagedLlmProvider = ap ? ap.value : "openai";
+          window.__stagedLlmOrder = ao ? ao.value.trim() : "";
+          if (ao) ao.value = "";
+        }
       if (selectedEntity === "felicity" && !window.__devAssembledReady) {
         const first = document.getElementById("pin-input").value.trim();
         if (!first) return;
