@@ -631,7 +631,22 @@
           body: JSON.stringify({ model: state.model, input: text })
         });
         const data = await res.json();
-        reply = data.output_text || data.error?.message || "No text returned.";
+        const texts = [];
+        if (Array.isArray(data.output)) {
+          for (const item of data.output) {
+            if (!Array.isArray(item?.content)) continue;
+            for (const part of item.content) {
+              if (part?.type === "output_text" && typeof part.text === "string") {
+                texts.push(part.text);
+              }
+            }
+          }
+        }
+        reply =
+          (typeof data.output_text === "string" && data.output_text.trim()) ||
+          texts.join("\n").trim() ||
+          data.error?.message ||
+          (res.ok ? `HTTP ${res.status} (empty output)` : `HTTP ${res.status}`);
         setCue("happy");
       } else {
         reply = "No RAM key active yet. Use LLM Reconnect in the dev drawer, or ask to use Glasses to test the tray.";
