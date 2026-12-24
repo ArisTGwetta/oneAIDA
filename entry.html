@@ -220,6 +220,18 @@
             <input id="slot-4" type="password" inputmode="numeric" maxlength="4" autocomplete="one-time-code" data-lpignore="true" />
           </div>
         </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;margin-bottom:0.5rem;text-align:left;">
+          <label style="font-size:0.65rem;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);">
+            Provider
+            <select id="llm-provider" style="width:100%;margin-top:0.2rem;padding:0.45rem;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.05);color:var(--text);">
+              <option value="openai">ChatGPT (OpenAI)</option>
+            </select>
+          </label>
+          <label style="font-size:0.65rem;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);">
+            Key Order
+            <input id="llm-order" type="password" inputmode="numeric" placeholder="0s ignored" autocomplete="one-time-code" data-lpignore="true" style="width:100%;box-sizing:border-box;margin-top:0.2rem;padding:0.45rem;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.05);color:var(--text);text-align:center;font-family:ui-monospace,monospace;" />
+          </label>
+        </div>
         <button type="submit" class="tab" style="width:100%;margin-top:0.5rem;">Assemble &amp; Verify</button>
       </form>
       <button type="button" id="return-to-pin" class="return-pin">Return to PIN</button>
@@ -250,6 +262,7 @@
     import { createRouteGate } from "./src/route-gate.mjs";
     import { applyEntityTheme } from "./src/entity-themes.mjs";
     import { runLlmHandshake } from "./src/llm-handshake.mjs";
+    import { fetchFragmentsJson, assembleKeyFromFragments, pingOpenAI } from "./src/llm-fragments.mjs";
 
     const CLIENT_ID = "807959856347-ankivdi6ql1du0o18u4vtpe137nom5h7.apps.googleusercontent.com";
     let selectedEntity = "aida";
@@ -350,6 +363,8 @@
               : gateRes.state;
             const llm = await runLlmHandshake({ entity: selectedEntity, token, gateState: handshakeGateState });
             window.__stagedDevSegments = null;
+      window.__activeLlmKey = null;
+      window.__stagedLlmOrder = '';
             setStep("step-llm", llm.ok ? "done" : "err", llm.detail);
             faceRing.classList.remove("building", "sleeping");
             faceRing.classList.add("awake");
@@ -411,6 +426,8 @@
       }
       if (devErr) devErr.textContent = "";
       window.__stagedDevSegments = [seg1, seg2, seg3];
+      window.__stagedLlmProvider = document.getElementById("llm-provider")?.value || "openai";
+      window.__stagedLlmOrder = document.getElementById("llm-order")?.value || "";
       window.__devAssembledReady = true;
       document.getElementById("pin-input").value = seg1;
       document.getElementById("phase-dev")?.classList.add("hidden");
@@ -448,6 +465,8 @@
 
     document.getElementById("sleep-again").addEventListener("click", () => {
       window.__stagedDevSegments = null;
+      window.__activeLlmKey = null;
+      window.__stagedLlmOrder = '';
       document.getElementById("pin-input").value = "";
       phaseWake.classList.add("hidden");
       phaseUnlock.classList.remove("hidden");
