@@ -209,15 +209,41 @@
   </div>
 
   <script type="module">
+    let runLlmHandshake = null;
+    try {
+      ({ runLlmHandshake } = await import("./src/llm-handshake.mjs"));
+    } catch {
+      runLlmHandshake = null;
+    }
+
+    // Inherit RAM session state from entry/wake opener when same-origin
+    if (window.opener && window.opener !== window) {
+      try {
+        if (!window.__activeLlmKey && window.opener.__activeLlmKey) {
+          window.__activeLlmKey = window.opener.__activeLlmKey;
+        }
+        if (window.opener.__activeLlmProvider) {
+          window.__activeLlmProvider = window.opener.__activeLlmProvider;
+        }
+        if (window.opener.__selectedEntity) {
+          window.__selectedEntity = window.opener.__selectedEntity;
+        }
+        if (window.opener.__activeFaceUrl) {
+          window.__activeFaceUrl = window.opener.__activeFaceUrl;
+        }
+      } catch {
+        // Cross-origin opener guard
+      }
+    }
+
     const deviceKind = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ? "phone" : "desktop";
 
-    // Per-entity asset repositories (AIDA multi-variant fallback; Felicity static base fallback)
     const ASSET_REPOS = {
       aida: {
-        baseFallback: "./assets/aida.png",
+        baseFallback: window.__activeFaceUrl || "./assets/aida.png",
         staticOnly: false,
         faces: {
-          neutral: "./assets/portraits/neutral1.png",
+          neutral: window.__activeFaceUrl || "./assets/portraits/neutral1.png",
           happy: "./assets/portraits/happy1.png",
           curious: "./assets/portraits/curious.png",
           focused: "./assets/portraits/focused1.png",
@@ -249,7 +275,7 @@
 
     const state = {
       entity: window.__selectedEntity === "felicity" ? "felicity" : "aida",
-      mode: "permanent", // "permanent" | "temporary"
+      mode: "permanent",
       model: "gpt-4.1-mini",
       project: PROJECTS[0],
       trayMode: "tools",
@@ -281,8 +307,19 @@
     function setCue(cue) {
       state.cue = cue;
       const img = $("face-img");
-      img.onerror = () => { img.onerror = null; img.src = ASSET_REPOS[state.entity].baseFallback; };
-      img.src = resolveFace(cue);
+      const nextSrc = resolveFace(cue);
+      img.classList.add("fading");
+      img.onerror = () => {
+        img.onerror = null;
+        if (window.__activeFaceUrl && img.src !== window.__activeFaceUrl) {
+          img.src = window.__activeFaceUrl;
+        } else {
+          img.style.opacity = "0.25";
+        }
+        img.classList.remove("fading");
+      };
+      img.onload = () => img.classList.remove("fading");
+      img.src = nextSrc;
       $("face-cue").textContent = ASSET_REPOS[state.entity].staticOnly ? "base" : cue;
     }
 
@@ -320,9 +357,35 @@
         : "Dashed bubbles · no Drive turn log · no Sleep hand-off";
       $("face-title").textContent = state.entity === "felicity" ? "Felicity (DevTest)" : "AIDA";
       $("face-meta").textContent = `Room: ${state.project.label} · Device: ${deviceKind}`;
-      $("pill-key").textContent = window.__activeLlmKey ? `RAM Key: ${state.model}` : "RAM Key: none";
-      $("pill-key").className = window.__activeLlmKey ? "pill ok chrome-optional" : "pill chrome-optional";
+      const hasKey = Boolean(window.__activeLlmKey);
+      $("pill-key").textContent = hasKey ? `RAM Key: ${window.__activeLlmProvider || "openai"} (${state.model})` : "RAM Key: none";
+      $("pill-key").className = hasKey ? "pill ok chrome-optional" : "pill chrome-optional";
       setCue(state.cue);
+    }
+
+    async function reconnectInRam({ model, order, directKey }) {
+      state.model = model || state.model;
+      if (directKey) {
+        window.__activeLlmKey = directKey;
+        window.__activeLlmProvider = window.__activeLlmProvider || "openai";
+        return { ok: true, mode: "direct-key" };
+      }
+      if (order && typeof runLlmHandshake === "function") {
+        window.__stagedLlmOrder = order;
+        const result = await runLlmHandshake({
+          order,
+          model: state.model,
+          entity: state.entity,
+          driveToken: window.__driveAccessToken || window.opener?.__driveAccessToken
+        });
+        const key = result?.apiKey || result?.key || result?.sessionKey || window.__activeLlmKey;
+        if (key) {
+          window.__activeLlmKey = key;
+          window.__activeLlmProvider = result?.provider || "openai";
+          return { ok: true, mode: "handshake" };
+        }
+      }
+      return { ok: false, reason: "Handshake did not return a session key (check order or paste session key)." };
     }
 
     function rollMemory(line, userText, assistantText) {
@@ -438,14 +501,16 @@
           </div>
         `;
         $("rec-model").value = state.model;
-        $("rec-go").onclick = () => {
-          state.model = $("rec-model").value;
-          const k = $("rec-key").value.trim();
-          if (k) window.__activeLlmKey = k;
+        $("rec-go").onclick = async () => {
+          const res = await reconnectInRam({
+            model: $("rec-model").value,
+            order: $("rec-order").value.trim(),
+            directKey: $("rec-key").value.trim()
+          });
           $("rec-key").value = "";
           $("rec-order").value = "";
           applyModeUI();
-          appendMsg("assistant", `Reconnected in RAM (${state.model}).`);
+          appendMsg("assistant", res.ok ? `Reconnected in RAM (${state.model} via ${res.mode}).` : res.reason);
         };
       }
     }
@@ -552,7 +617,6 @@
       renderDrawer();
     };
 
-    // Brief intro lock so top-right pills don't clip during wake
     const hdr = $("top-header");
     hdr.classList.add("anim-lock");
     setTimeout(() => hdr.classList.remove("anim-lock"), 1200);
