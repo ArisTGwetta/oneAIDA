@@ -201,7 +201,7 @@
     <section id="phase-dev" class="hidden" style="text-align: center;">
       <h1 style="font-size:1.25rem;margin-bottom:0.25rem;">DevTest Code</h1>
       <p style="font-size:0.85rem;color:var(--muted);margin-top:0;">Complete the sequence to assemble the session.</p>
-      <form id="dev-form">
+      <form id="dev-form" style="display:flex;flex-direction:column;gap:0.65rem;">
         <div class="dev-slots">
           <div class="dev-slot">
             <label for="slot-1">Device</label>
@@ -220,7 +220,7 @@
             <input id="slot-4" type="password" inputmode="numeric" maxlength="4" autocomplete="one-time-code" data-lpignore="true" />
           </div>
         </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;margin-bottom:0.5rem;text-align:left;">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;width:100%;margin-top:0.25rem;text-align:left;">
           <label style="font-size:0.65rem;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);">
             Provider
             <select id="llm-provider" style="width:100%;margin-top:0.2rem;padding:0.45rem;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.05);color:var(--text);">
