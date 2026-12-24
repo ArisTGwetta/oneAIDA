@@ -180,9 +180,100 @@
         transform: translateX(-16%);
       }
     }
+    /* --- Full-window arrival ritual overlay --- */
+    .arrival-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 42%, rgba(30, 58, 138, 0.32), #0b101b 72%);
+      opacity: 1;
+      pointer-events: all;
+      transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .arrival-stage.docking {
+      opacity: 0;
+      transform: translateY(-18vh) scale(0.42);
+      pointer-events: none;
+    }
+    .arrival-portrait {
+      width: min(72vw, 340px);
+      height: min(72vw, 340px);
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid rgba(96, 165, 250, 0.55);
+      box-shadow: 0 0 60px rgba(59, 130, 246, 0.32);
+      transition: filter 0.45s ease, transform 0.25s ease, box-shadow 0.45s ease;
+    }
+    .arrival-portrait img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 18%;
+      display: block;
+    }
+    .arrival-stage.phase-reassemble .arrival-portrait {
+      filter: blur(8px) saturate(0.4) brightness(0.6);
+      transform: scale(0.88);
+    }
+    .arrival-stage.phase-asleep .arrival-portrait {
+      filter: grayscale(0.6) brightness(0.58);
+      transform: scale(0.96);
+    }
+    .arrival-stage.phase-blink .arrival-portrait {
+      transform: scaleY(0.18) scaleX(1.04);
+      filter: brightness(0.7);
+    }
+    .arrival-stage.phase-awake .arrival-portrait {
+      filter: none;
+      transform: scale(1);
+      box-shadow: 0 0 80px rgba(96, 165, 250, 0.55);
+    }
+    .arrival-label {
+      margin-top: 1.25rem;
+      font-size: 0.95rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(226, 232, 240, 0.85);
+    }
+
+    /* --- Clean 3-pill floating header --- */
+    .clean-pill-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.55rem 0.75rem;
+      background: rgba(11, 16, 27, 0.82);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .clean-pill {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(30, 41, 59, 0.65);
+      color: #eef2f7;
+      border-radius: 999px;
+      padding: 0.42rem 0.95rem;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .clean-pill.sleep {
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(185, 28, 28, 0.28);
+    }
   </style>
 </head>
 <body data-entity="aida" data-mode="permanent">
+  <div id="arrival-stage" class="arrival-stage phase-reassemble" aria-live="polite">
+    <div class="arrival-portrait">
+      <img id="arrival-img" alt="AIDA arriving" />
+    </div>
+    <div id="arrival-label" class="arrival-label">Reassembling…</div>
+  </div>
   <div class="app">
     <header id="top-header">
       <span class="title">oneAIDA</span>
@@ -833,5 +924,49 @@
     renderTray();
     renderDrawer();
   </script>
-</body>
+    <script>
+      (function () {
+        const stage = document.getElementById("arrival-stage");
+        const img = document.getElementById("arrival-img");
+        const label = document.getElementById("arrival-label");
+        if (!stage || !img) return;
+
+        function setPhase(cls, text) {
+          stage.className = "arrival-stage " + cls;
+          if (label) label.textContent = text;
+        }
+
+        function runArrivalRitual(faceUrl) {
+          if (faceUrl) img.src = faceUrl;
+          else if (window.__activeFaceUrl) img.src = window.__activeFaceUrl;
+
+          setPhase("phase-reassemble", "Reassembling…");
+          setTimeout(() => setPhase("phase-asleep", "Waking…"), 700);
+          setTimeout(() => setPhase("phase-blink", "Waking…"), 1450);
+          setTimeout(() => setPhase("phase-awake", "AIDA is here"), 1720);
+          setTimeout(() => {
+            stage.classList.add("docking");
+            setTimeout(() => { stage.style.display = "none"; }, 700);
+          }, 2450);
+        }
+
+        window.addEventListener("message", (ev) => {
+          if (ev.origin !== window.location.origin) return;
+          if (ev.data?.type === "ONEAIDA_HANDOFF") {
+            const calm = ev.data.faces?.calm || ev.data.faceUrl || null;
+            runArrivalRitual(calm);
+          }
+        });
+
+        // If opened directly without handoff, still play a brief ritual once a portrait is ready
+        setTimeout(() => {
+          if (stage.style.display !== "none" && !img.src) {
+            const existing = document.querySelector(".portrait-wrap img, #face-img, img");
+            if (existing?.src) runArrivalRitual(existing.src);
+            else stage.style.display = "none";
+          }
+        }, 1200);
+      })();
+    </script>
+  </body>
 </html>
