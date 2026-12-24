@@ -312,7 +312,7 @@
 
       const client = google.accounts.oauth2.initTokenClient({
         client_id: CLIENT_ID,
-        scope: "https://www.googleapis.com/auth/drive.file",
+        scope: "https://www.googleapis.com/auth/drive",
         callback: async (resp) => {
           if (resp.error) {
             setStep("step-oauth", "err", "denied");
