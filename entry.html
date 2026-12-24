@@ -150,7 +150,7 @@
       color: var(--text);
     }
     .dev-slot input:disabled { opacity: 0.65; cursor: not-allowed; letter-spacing: 0.15em; }
-    .return-pin {
+    .return-pin { background: #ef4444; color: #fff; border: 0; 
       width: 100%;
       margin-top: 0.65rem;
       padding: 0.7rem;
@@ -220,7 +220,7 @@
             <input id="slot-4" type="password" inputmode="numeric" maxlength="4" autocomplete="one-time-code" data-lpignore="true" />
           </div>
         </div>
-        <button type="submit" class="primary" style="width:100%;">Assemble &amp; Verify</button>
+        <button type="submit" class="tab" style="width:100%;margin-top:0.5rem;">Assemble &amp; Verify</button>
       </form>
       <button type="button" id="return-to-pin" class="return-pin">Return to PIN</button>
       <div id="dev-err" style="color:#f87171;font-size:0.85rem;margin-top:0.6rem;"></div>
@@ -280,7 +280,7 @@
     // Single user gesture: Enter submits form -> triggers OAuth immediately
     document.getElementById("pin-form").addEventListener("submit", (e) => {
       e.preventDefault();
-      if (selectedEntity === "felicity") {
+      if (selectedEntity === "felicity" && !window.__devAssembledReady) {
         const first = document.getElementById("pin-input").value.trim();
         if (!first) return;
         stagedStep1 = first;
@@ -356,17 +356,29 @@
     });
 
     const pinInputEl = document.getElementById("pin-input");
+    let activeInput = pinInputEl;
+    ["pin-input", "slot-2", "slot-3", "slot-4"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("focus", (ev) => {
+        activeInput = ev.target;
+      });
+    });
+
     document.getElementById("keypad")?.addEventListener("click", (ev) => {
       const btn = ev.target.closest("button");
-      if (!btn) return;
+      if (!btn || !activeInput) return;
       if (btn.dataset.k) {
-        pinInputEl.value += btn.dataset.k;
-        pinInputEl.focus();
+        const max = activeInput.maxLength > 0 ? activeInput.maxLength : 12;
+        if (activeInput.value.length < max) {
+          activeInput.value += btn.dataset.k;
+          activeInput.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        activeInput.focus();
       } else if (btn.dataset.action === "clear") {
-        pinInputEl.value = "";
-        pinInputEl.focus();
+        activeInput.value = "";
+        activeInput.focus();
       } else if (btn.dataset.action === "enter") {
-        document.getElementById("pin-form").requestSubmit();
+        const devVisible = !document.getElementById("phase-dev")?.classList.contains("hidden");
+        document.getElementById(devVisible ? "dev-form" : "pin-form")?.requestSubmit();
       }
     });
 
@@ -390,11 +402,11 @@
       }
       if (devErr) devErr.textContent = "";
       window.__stagedDevSegments = [seg1, seg2, seg3];
-      document.getElementById("phase-dev")?.classList.add("hidden");
-      document.getElementById("phase-pin")?.classList.remove("hidden");
+      window.__devAssembledReady = true;
       document.getElementById("pin-input").value = seg1;
       document.getElementById("phase-dev")?.classList.add("hidden");
-      document.getElementById("phase-wake")?.classList.remove("hidden");
+      document.getElementById("pin-form")?.requestSubmit();
+      setTimeout(() => { window.__devAssembledReady = false; }, 1000);
     });
 
     document.getElementById("return-to-pin")?.addEventListener("click", () => {
