@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -370,22 +370,29 @@
         window.__activeLlmProvider = window.__activeLlmProvider || "openai";
         return { ok: true, mode: "direct-key" };
       }
-      if (order && typeof runLlmHandshake === "function") {
+      if (order) {
         window.__stagedLlmOrder = order;
-        const result = await runLlmHandshake({
-          order,
-          model: state.model,
-          entity: state.entity,
-          driveToken: window.__driveAccessToken || window.opener?.__driveAccessToken
-        });
-        const key = result?.apiKey || result?.key || result?.sessionKey || window.__activeLlmKey;
-        if (key) {
-          window.__activeLlmKey = key;
-          window.__activeLlmProvider = result?.provider || "openai";
-          return { ok: true, mode: "handshake" };
-        }
       }
-      return { ok: false, reason: "Handshake did not return a session key (check order or paste session key)." };
+      const driveToken = window.__driveAccessToken || window.opener?.__driveAccessToken || "";
+      if (typeof runLlmHandshake === "function") {
+        const result = await runLlmHandshake({
+          entity: state.entity,
+          token: driveToken,
+          gateState: { llmAssembled: Boolean(window.__activeLlmKey) },
+          model: state.model
+        });
+        if (window.__activeLlmKey) {
+          return { ok: true, mode: result?.mode || "live" };
+        }
+        if (result?.ok) {
+          return {
+            ok: false,
+            reason: `Handshake ${result.mode}: ${result.detail}. Key Order staged in RAM—paste your session key to call OpenAI from this tab, or reopen from entry.html.`
+          };
+        }
+        return { ok: false, reason: `Handshake ${result?.mode || "failed"}: ${result?.detail || "unknown"}.` };
+      }
+      return { ok: false, reason: "Paste a session key in RAM to call OpenAI from this tab." };
     }
 
     function rollMemory(line, userText, assistantText) {
