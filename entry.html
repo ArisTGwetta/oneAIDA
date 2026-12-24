@@ -162,6 +162,27 @@
       cursor: pointer;
     }
     .return-pin:hover { color: var(--text); border-color: var(--accent); }
+      /* Model selector gray surface (both entities) */
+    #aida-llm-provider, #dev-llm-provider {
+      background: #2b2f3a !important;
+      color: #f1f5f9 !important;
+      border: 1px solid rgba(255,255,255,0.22) !important;
+    }
+    /* Felicity: solid red "Return to PIN", red-framed Enter / OK / Selections */
+    body[data-entity="felicity"] #dev-back,
+    body[data-entity="felicity"] #return-to-pin,
+    body[data-entity="felicity"] .return-pin {
+      background: #dc2626 !important;
+      color: #ffffff !important;
+      border: 1px solid #ef4444 !important;
+    }
+    body[data-entity="felicity"] button:not(#dev-back):not(#return-to-pin):not(.return-pin),
+    body[data-entity="felicity"] .btn,
+    body[data-entity="felicity"] .tab.active {
+      background: transparent !important;
+      color: #fecaca !important;
+      border: 1px solid #ef4444 !important;
+    }
   </style>
 </head>
 <body>
