@@ -134,6 +134,34 @@
     }
     .key:hover { border-color: var(--accent); background: var(--accent-soft); }
     .key.enter { background: var(--accent); color: #0b0f17; border: 0; font-weight: 700; }
+    .dev-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.45rem; margin: 0.85rem 0; }
+    .dev-slot { display: flex; flex-direction: column; gap: 0.25rem; text-align: center; }
+    .dev-slot label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .dev-slot input {
+      width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+      font-family: ui-monospace, monospace;
+      font-size: 1rem;
+      padding: 0.6rem 0.2rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+    }
+    .dev-slot input:disabled { opacity: 0.65; cursor: not-allowed; letter-spacing: 0.15em; }
+    .return-pin {
+      width: 100%;
+      margin-top: 0.65rem;
+      padding: 0.7rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .return-pin:hover { color: var(--text); border-color: var(--accent); }
   </style>
 </head>
 <body>
@@ -170,6 +198,34 @@
     </section>
 
     <!-- Phase 2 & 3: Stable Assemble & Wake Orchestrator -->
+    <section id="phase-dev" class="hidden" style="text-align: center;">
+      <h1 style="font-size:1.25rem;margin-bottom:0.25rem;">DevTest Code</h1>
+      <p style="font-size:0.85rem;color:var(--muted);margin-top:0;">Complete the sequence to assemble the session.</p>
+      <form id="dev-form">
+        <div class="dev-slots">
+          <div class="dev-slot">
+            <label for="slot-1">Device</label>
+            <input id="slot-1" type="text" value="****" disabled />
+          </div>
+          <div class="dev-slot">
+            <label for="slot-2">User</label>
+            <input id="slot-2" type="password" inputmode="numeric" maxlength="4" autocomplete="one-time-code" data-lpignore="true" />
+          </div>
+          <div class="dev-slot">
+            <label for="slot-3">Authorization</label>
+            <input id="slot-3" type="password" inputmode="numeric" maxlength="4" autocomplete="one-time-code" data-lpignore="true" />
+          </div>
+          <div class="dev-slot">
+            <label for="slot-4">Interphase</label>
+            <input id="slot-4" type="password" inputmode="numeric" maxlength="4" autocomplete="one-time-code" data-lpignore="true" />
+          </div>
+        </div>
+        <button type="submit" class="primary" style="width:100%;">Assemble &amp; Verify</button>
+      </form>
+      <button type="button" id="return-to-pin" class="return-pin">Return to PIN</button>
+      <div id="dev-err" style="color:#f87171;font-size:0.85rem;margin-top:0.6rem;"></div>
+    </section>
+
     <section id="phase-wake" class="hidden" style="text-align: center;">
       <h1 id="wake-title">Assembling...</h1>
       <div id="face-ring" class="face-wrap building sleeping">
@@ -303,6 +359,41 @@
       } else if (btn.dataset.action === "enter") {
         document.getElementById("pin-form").requestSubmit();
       }
+    });
+
+    // DevTest 4-slot zero-stripping segment assembler (in-memory only)
+    let stagedStep1 = "";
+    function parseDevStream(s1, s2, s3, s4) {
+      const clean = [s1, s2, s3, s4].join("").replace(/0/g, "");
+      return [clean.slice(0, 4), clean.slice(4, 8), clean.slice(8, 12)];
+    }
+
+    document.getElementById("return-to-pin")?.addEventListener("click", () => {
+      stagedStep1 = "";
+      ["slot-2", "slot-3", "slot-4"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      const err = document.getElementById("dev-err");
+      if (err) err.textContent = "";
+      document.getElementById("phase-dev")?.classList.add("hidden");
+      document.getElementById("phase-pin")?.classList.remove("hidden");
+    });
+
+    // Auto-advance between editable dev slots + backspace back
+    ["slot-2", "slot-3", "slot-4"].forEach((id, idx, arr) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("input", () => {
+        if (el.value.length === 4 && idx < arr.length - 1) {
+          document.getElementById(arr[idx + 1])?.focus();
+        }
+      });
+      el.addEventListener("keydown", (ev) => {
+        if (ev.key === "Backspace" && !el.value && idx > 0) {
+          document.getElementById(arr[idx - 1])?.focus();
+        }
+      });
     });
 
     document.getElementById("sleep-again").addEventListener("click", () => {
