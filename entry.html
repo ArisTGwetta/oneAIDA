@@ -370,10 +370,10 @@
                 await pingOpenAI(assembled.apiKey);
                 window.__activeLlmKey = assembled.apiKey;
                 window.__activeLlmProvider = assembled.provider;
-                llm = { ok: true, status: `connected (${assembled.provider})` };
+                console.info("[Step 4] OK", assembled.provider); llm = { ok: true, status: `connected (${assembled.provider})`, detail: `connected (${assembled.provider})`, label: `connected (${assembled.provider})` };
               } catch (err) {
                 window.__activeLlmKey = null;
-                llm = { ok: false, status: err.message || "assembly failed" };
+                console.error("[Step 4] FAIL", err); llm = { ok: false, status: err.message || "assembly failed", detail: err.message || "assembly failed", label: err.message || "assembly failed" };
               } finally {
                 window.__stagedLlmOrder = "";
                 const orderEl = document.getElementById("llm-order");
