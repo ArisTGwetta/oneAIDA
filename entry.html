@@ -361,10 +361,26 @@
             const handshakeGateState = hasAllDevSegments
               ? { ...gateRes.state, llmAssembled: true }
               : gateRes.state;
-            const llm = await runLlmHandshake({ entity: selectedEntity, token, gateState: handshakeGateState });
+            let llm = await runLlmHandshake({ entity: selectedEntity, token, gateState: handshakeGateState });
+            console.info("[Step 4]", { hasAllDevSegments, hasOrder: Boolean(window.__stagedLlmOrder), provider: window.__stagedLlmProvider });
+            if (hasAllDevSegments && window.__stagedLlmOrder) {
+              try {
+                const frags = await fetchFragmentsJson({ token, provider: window.__stagedLlmProvider || "openai" });
+                const assembled = assembleKeyFromFragments(frags, window.__stagedLlmOrder);
+                await pingOpenAI(assembled.apiKey);
+                window.__activeLlmKey = assembled.apiKey;
+                window.__activeLlmProvider = assembled.provider;
+                llm = { ok: true, status: `connected (${assembled.provider})` };
+              } catch (err) {
+                window.__activeLlmKey = null;
+                llm = { ok: false, status: err.message || "assembly failed" };
+              } finally {
+                window.__stagedLlmOrder = "";
+                const orderEl = document.getElementById("llm-order");
+                if (orderEl) orderEl.value = "";
+              }
+            }
             window.__stagedDevSegments = null;
-      window.__activeLlmKey = null;
-      window.__stagedLlmOrder = '';
             setStep("step-llm", llm.ok ? "done" : "err", llm.detail);
             faceRing.classList.remove("building", "sleeping");
             faceRing.classList.add("awake");
