@@ -340,7 +340,16 @@
             setStep("step-face", "done", "loaded");
 
             // LLM handshake slot (ready to wire to host-bridge / providers)
-            const llm = await runLlmHandshake({ entity: selectedEntity, token, gateState: gateRes.state });
+            const hasAllDevSegments =
+              selectedEntity === "felicity" &&
+              Array.isArray(window.__stagedDevSegments) &&
+              window.__stagedDevSegments.length === 3 &&
+              window.__stagedDevSegments.every((s) => typeof s === "string" && s.length === 4);
+            const handshakeGateState = hasAllDevSegments
+              ? { ...gateRes.state, llmAssembled: true }
+              : gateRes.state;
+            const llm = await runLlmHandshake({ entity: selectedEntity, token, gateState: handshakeGateState });
+            window.__stagedDevSegments = null;
             setStep("step-llm", llm.ok ? "done" : "err", llm.detail);
             faceRing.classList.remove("building", "sleeping");
             faceRing.classList.add("awake");
@@ -438,6 +447,7 @@
     });
 
     document.getElementById("sleep-again").addEventListener("click", () => {
+      window.__stagedDevSegments = null;
       document.getElementById("pin-input").value = "";
       phaseWake.classList.add("hidden");
       phaseUnlock.classList.remove("hidden");
